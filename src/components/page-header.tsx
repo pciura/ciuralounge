@@ -22,13 +22,36 @@ export function Ornament() {
   );
 }
 
-export function PageTitle({ eyebrow, title }: { eyebrow?: string; title: string }) {
+export function PageTitle({
+  eyebrow,
+  title,
+  center = false,
+}: {
+  eyebrow?: string;
+  title: string;
+  center?: boolean;
+}) {
   return (
-    <div className="flex flex-col items-start gap-1.5">
+    <div className={`flex flex-col gap-1.5 ${center ? "items-center text-center" : "items-start"}`}>
       <Ornament />
       {eyebrow ? <p className="font-display text-[15px] text-lounge-muted">{eyebrow}</p> : null}
       <h1 className="font-display text-[30px] leading-[1.1] font-semibold">{title}</h1>
     </div>
+  );
+}
+
+/** Our logo, cut out from the framed canvas (assets/brand). Used as the home screen masthead. */
+export function Logo() {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- a fixed, pre-optimized asset
+    <img
+      src="/brand/logo.webp"
+      alt={APP_NAME}
+      width={600}
+      height={570}
+      fetchPriority="high"
+      className="mx-auto block h-auto w-[220px]"
+    />
   );
 }
 

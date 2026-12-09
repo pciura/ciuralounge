@@ -1,8 +1,8 @@
-// Renders the master icon (assets/brand/icon.svg) to the PNG sizes phones need.
+// Renders the app icon (assets/brand/icon-glass.png: the glass with the ice ball,
+// cut from our logo) to the PNG sizes phones need.
 import sharp from "sharp";
-import fs from "node:fs";
 
-const svg = fs.readFileSync("assets/brand/icon.svg");
+const src = "assets/brand/icon-glass.png";
 const out = [
   ["public/icons/icon-192.png", 192],
   ["public/icons/icon-512.png", 512],
@@ -10,6 +10,6 @@ const out = [
   ["src/app/icon.png", 64],
 ];
 for (const [file, size] of out) {
-  await sharp(svg, { density: 300 }).resize(size, size).png().toFile(file);
+  await sharp(src).resize(size, size).png().toFile(file);
   console.log("wrote", file);
 }

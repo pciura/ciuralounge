@@ -2,7 +2,7 @@
 // Keeps the app's own code, fonts and icons on the phone so the home-screen app
 // opens instantly, and shows a small offline page when the server can't be reached.
 // Pages themselves are always fetched fresh.
-const STATIC = "lounge-static-v1";
+const STATIC = "lounge-static-v2";
 const SHELL = "lounge-shell-v1";
 const OFFLINE_URL = "/offline.html";
 
@@ -30,7 +30,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   // Build files and icons never change under the same name: cache first.
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/brand/")) {
     event.respondWith(
       caches.open(STATIC).then(async (cache) => {
         const hit = await cache.match(req);

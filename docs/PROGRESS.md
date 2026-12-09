@@ -11,11 +11,12 @@
 8. Load the 15 starter classics, then Paul's favorites.
 
 ## Done
+- Logo on the home screen (cut out from the canvas photo) and home-screen icon from the logo's glass with the ice ball.
 - Step 1 code: Next.js app in the speakeasy look (Cinzel + Source Sans 3, self-hosted), five-tab bottom menu (Make now, Recipes, Gallery, Bar, Shopping) with placeholder screens, web app manifest and icons (rocks glass with ice ball), service worker, SQLite database with the full schema and automatic migrations, `/api/health`, Dockerfile and docker-compose.yml, DEPLOY.md.
 
 ## Next
 - Deploy step 1 on linux01 (Paul's OK needed; port check first).
-- Logo: Paul's logo image still needs to reach us; it replaces the text wordmark in the header.
+- Recipe "Make it" mode (Paul 2026-12-09): ingredients and measures on one screen while mixing.
 
 ## Open questions
-- Logo file (a traced vector version would be sharpest).
+- A traced vector logo would be sharper than the photo cut-out.
