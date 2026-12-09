@@ -1,0 +1,48 @@
+# The Ciura's Cocktail Lounge: compose project "ciuralounge".
+# Only ever manage this project from this folder. It shares the server with other
+# apps: never stop, prune or change anything that isn't part of this project.
+# Deploy: docker compose up -d --build   (see docs/DEPLOY.md)
+name: ciuralounge
+
+services:
+  app:
+    image: ciuralounge-app:latest
+    build: { context: ., target: runner }
+    container_name: ciuralounge-app
+    restart: unless-stopped
+    environment:
+      APP_URL: ${APP_URL:-}
+    # Localhost only. Phones reach it through `tailscale serve` (HTTPS on the tailnet).
+    ports:
+      - "127.0.0.1:${APP_PORT:-3200}:3000"
+    volumes:
+      # The database (cocktails.db) and drink photos.
+      - data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache:uid=1000,gid=1000
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [net]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+      interval: 30s
+      timeout: 10s
+      start_period: 20s
+      retries: 3
+
+volumes:
+  data:
+    name: ciuralounge_data
+
+networks:
+  net:
+    name: ciuralounge_net

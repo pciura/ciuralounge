@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- The Ciura's Cocktail Lounge: rocks glass with a large ice sphere, gold on black. -->
+  <rect width="512" height="512" fill="#15110E"/>
+  <g fill="none" stroke="#D1AE68" stroke-linejoin="round" stroke-linecap="round">
+    <!-- liquid -->
+    <path d="M168 262 L344 262 L334 372 L178 372 Z" fill="#D1AE68" fill-opacity="0.22" stroke="none"/>
+    <!-- glass -->
+    <path d="M150 150 L362 150 L340 382 L172 382 Z" stroke-width="14"/>
+    <path d="M176 400 L336 400" stroke-width="10"/>
+    <!-- ice sphere -->
+    <circle cx="256" cy="282" r="72" stroke-width="10"/>
+    <path d="M214 258 A52 52 0 0 1 250 222" stroke-width="8" stroke-opacity="0.7"/>
+    <!-- liquid line -->
+    <path d="M166 262 L184 262 M328 262 L346 262" stroke-width="8"/>
+  </g>
+  <!-- small sparkle -->
+  <path d="M378 118 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z" fill="#D1AE68"/>
+</svg>

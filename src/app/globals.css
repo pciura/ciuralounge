@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+@theme {
+  --color-lounge-bg: #15110e;
+  --color-lounge-surface: #201a15;
+  --color-lounge-tab: #0f0c0a;
+  --color-lounge-line: rgb(201 164 92 / 0.35);
+  --color-lounge-text: #f1e8d6;
+  --color-lounge-muted: #b8ab92;
+  --color-lounge-gold: #d1ae68;
+  --color-lounge-amber: #e0a458;
+
+  --font-display: "Cinzel", Georgia, serif;
+  --font-sans: "Source Sans 3", system-ui, -apple-system, sans-serif;
+}
+
+html {
+  background: var(--color-lounge-bg);
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Section labels: small gold capitals. */
+.eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-lounge-gold);
+}
