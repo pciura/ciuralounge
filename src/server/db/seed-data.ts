@@ -1,0 +1,62 @@
+import type { INGREDIENT_CATEGORIES } from "./schema";
+
+type Category = (typeof INGREDIENT_CATEGORIES)[number];
+
+/** Starter bar list: everything the 15 starter classics use, all out of stock. */
+export const STARTER_INGREDIENTS: { name: string; category: Category; abv: number }[] = [
+  { name: "Blanco tequila", category: "spirit", abv: 40 },
+  { name: "Vodka", category: "spirit", abv: 40 },
+  { name: "Citrus vodka", category: "spirit", abv: 40 },
+  { name: "Gin", category: "spirit", abv: 40 },
+  { name: "Bourbon", category: "spirit", abv: 45 },
+  { name: "Rye whiskey", category: "spirit", abv: 45 },
+  { name: "White rum", category: "spirit", abv: 40 },
+  { name: "Aged rum", category: "spirit", abv: 40 },
+  { name: "Campari", category: "liqueur", abv: 24 },
+  { name: "Aperol", category: "liqueur", abv: 11 },
+  { name: "Cointreau", category: "liqueur", abv: 40 },
+  { name: "Triple sec", category: "liqueur", abv: 30 },
+  { name: "Orange curaçao", category: "liqueur", abv: 40 },
+  { name: "Coffee liqueur", category: "liqueur", abv: 20 },
+  { name: "Sweet vermouth", category: "wine", abv: 16 },
+  { name: "Prosecco", category: "wine", abv: 11 },
+  { name: "Champagne", category: "wine", abv: 12 },
+  { name: "Angostura bitters", category: "bitters", abv: 44.7 },
+  { name: "Simple syrup", category: "syrup", abv: 0 },
+  { name: "Demerara syrup", category: "syrup", abv: 0 },
+  { name: "Agave syrup", category: "syrup", abv: 0 },
+  { name: "Orgeat", category: "syrup", abv: 0 },
+  { name: "Lime juice", category: "juice", abv: 0 },
+  { name: "Lemon juice", category: "juice", abv: 0 },
+  { name: "Cranberry juice", category: "juice", abv: 0 },
+  { name: "Grapefruit soda", category: "mixer", abv: 0 },
+  { name: "Ginger beer", category: "mixer", abv: 0 },
+  { name: "Soda water", category: "mixer", abv: 0 },
+  { name: "Espresso", category: "other", abv: 0 },
+  { name: "Egg white", category: "other", abv: 0 },
+  { name: "Limes", category: "garnish", abv: 0 },
+  { name: "Lemons", category: "garnish", abv: 0 },
+  { name: "Oranges", category: "garnish", abv: 0 },
+  { name: "Grapefruit", category: "garnish", abv: 0 },
+  { name: "Fresh mint", category: "garnish", abv: 0 },
+  { name: "Brandied cherries", category: "garnish", abv: 0 },
+  { name: "Coffee beans", category: "garnish", abv: 0 },
+  { name: "Salt", category: "garnish", abv: 0 },
+  { name: "Sugar", category: "garnish", abv: 0 },
+];
+
+/** Standard glassware, none marked as owned yet. `icon` names an icon in src/components/icons.tsx. */
+export const STARTER_GLASSES: { name: string; icon: string }[] = [
+  { name: "Rocks", icon: "rocks" },
+  { name: "Highball", icon: "highball" },
+  { name: "Collins", icon: "collins" },
+  { name: "Coupe", icon: "coupe" },
+  { name: "Martini", icon: "martini" },
+  { name: "Nick & Nora", icon: "nicknora" },
+  { name: "Margarita", icon: "margarita" },
+  { name: "Wine", icon: "wine" },
+  { name: "Flute", icon: "flute" },
+  { name: "Copper mug", icon: "mug" },
+  { name: "Hurricane", icon: "hurricane" },
+  { name: "Tiki mug", icon: "tiki" },
+];

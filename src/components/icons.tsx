@@ -5,6 +5,19 @@ const PATHS = {
   gallery: ["M4 4h7v7H4z", "M13 4h7v7h-7z", "M4 13h7v7H4z", "M13 13h7v7h-7z"],
   bottle: ["M10 2h4v4l2 3v13H8V9l2-3z", "M8 13h8"],
   cart: ["M3 4h2l2.5 11h10L20 7H6.5", "M9 19.5h.01", "M17 19.5h.01"],
+  check: ["M5 12.5l4.5 4.5L19 7.5"],
+  plus: ["M12 5v14", "M5 12h14"],
+  rocks: ["M5 6h14l-1.5 13h-11z", "M6 11h12"],
+  highball: ["M7 3h10l-1 18H8z", "M7.5 9h9"],
+  collins: ["M8 2h8l-.5 20h-7z", "M8.3 8h7.4"],
+  martini: ["M3 4h18l-9 9z", "M12 13v7", "M8 21h8"],
+  nicknora: ["M6 4h12c0 5-2.7 8-6 8s-6-3-6-8z", "M12 12v8", "M8.5 20h7"],
+  margarita: ["M3 4h18c0 3-3 4.5-6 4.5H9C6 8.5 3 7 3 4z", "M9 8.5c0 2 1.3 3.5 3 3.5s3-1.5 3-3.5", "M12 12v8", "M8.5 20h7"],
+  wine: ["M7 3h10c0 5-2.2 8-5 8s-5-3-5-8z", "M12 11v9", "M8.5 20h7"],
+  flute: ["M9 2h6l-.6 10c-.2 1.7-1.2 2.5-2.4 2.5s-2.2-.8-2.4-2.5z", "M12 14.5V20", "M9 20h6"],
+  mug: ["M5 5h11v14H5z", "M16 9h2.5a1.5 1.5 0 011.5 1.5v3a1.5 1.5 0 01-1.5 1.5H16"],
+  hurricane: ["M8 3h8c0 3-2 4-2 7s3 4 3 8H7c0-4 3-5 3-8S8 6 8 3z", "M12 18v2", "M9 21h6"],
+  tiki: ["M6 3h12l-1 18H7z", "M9 8h2", "M13 8h2", "M9 13h6", "M10 16h4"],
 } as const;
 
 export type IconName = keyof typeof PATHS;

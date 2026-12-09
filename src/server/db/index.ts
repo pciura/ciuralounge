@@ -4,6 +4,7 @@ import Database from "better-sqlite3";
 import { drizzle, type BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import * as schema from "./schema";
+import { seedIfEmpty } from "./seed";
 
 /** Where the database and photos live. In Docker this is the /data volume. */
 export function dataDir(): string {
@@ -21,6 +22,7 @@ export function openDb(file: string): { db: Db; sqlite: Database.Database } {
   sqlite.pragma("busy_timeout = 5000");
   const db = drizzle(sqlite, { schema });
   migrate(db, { migrationsFolder: path.join(process.cwd(), "drizzle") });
+  seedIfEmpty(db);
   return { db, sqlite };
 }
 

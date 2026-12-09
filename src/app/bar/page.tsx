@@ -1,14 +1,55 @@
 import type { Metadata } from "next";
-import { ComingSoon, PageTitle, Wordmark } from "@/components/page-header";
+import Link from "next/link";
+import { PageTitle, Wordmark } from "@/components/page-header";
+import { listBar, listGlasses } from "@/server/bar";
+import { AddBottle } from "./add-bottle";
+import { Bottles } from "./bottles";
+import { Glassware } from "./glassware";
 
 export const metadata: Metadata = { title: "Our bar · The Ciura's Cocktail Lounge" };
+export const dynamic = "force-dynamic";
 
-export default function OurbarPage() {
+export default async function BarPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+  const showGlasses = (await searchParams).view === "glasses";
+  const groups = listBar();
+  const glasses = listGlasses();
+  const bottles = groups.flatMap((g) => g.items);
+  const inStock = bottles.filter((b) => b.inStock).length;
+  const owned = glasses.filter((g) => g.owned).length;
+
+  const tab = (active: boolean) =>
+    `flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full text-[15px] font-semibold ${
+      active ? "bg-lounge-gold text-lounge-bg" : "text-lounge-muted"
+    }`;
+
   return (
     <div className="flex flex-col gap-5">
       <Wordmark />
       <PageTitle title="Our bar" />
-      <ComingSoon step={2}>Every bottle and glass you own, with one tap to mark something empty or running low.</ComingSoon>
+      <nav aria-label="Bar sections" className="flex gap-1 rounded-full border border-lounge-line p-1">
+        <Link href="/bar" replace aria-current={!showGlasses ? "page" : undefined} className={tab(!showGlasses)}>
+          Bottles <span className="text-[13px] font-normal opacity-80">{inStock}/{bottles.length}</span>
+        </Link>
+        <Link href="/bar?view=glasses" replace aria-current={showGlasses ? "page" : undefined} className={tab(showGlasses)}>
+          Glassware <span className="text-[13px] font-normal opacity-80">{owned}/{glasses.length}</span>
+        </Link>
+      </nav>
+      {showGlasses ? (
+        <>
+          <p className="text-[15px] leading-relaxed text-lounge-muted">
+            Tap the glasses you own. Recipes will tell you if one is missing.
+          </p>
+          <Glassware glasses={glasses} />
+        </>
+      ) : (
+        <>
+          <p className="text-[15px] leading-relaxed text-lounge-muted">
+            Tap the bottles you have. Mark one Low when it&apos;s running out.
+          </p>
+          <Bottles groups={groups} />
+          <AddBottle />
+        </>
+      )}
     </div>
   );
 }
