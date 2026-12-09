@@ -37,6 +37,10 @@ export const ingredients = sqliteTable("ingredients", {
   inStock: integer("in_stock", { mode: "boolean" }).notNull().default(false),
   low: integer("low", { mode: "boolean" }).notNull().default(false),
   notes: text("notes"),
+  /** The bottle we actually own, e.g. "Espolòn Blanco" for "Blanco tequila". */
+  brand: text("brand"),
+  /** One photo of the bottle: the stored file's base name (sizes are derived). */
+  photo: text("photo"),
 });
 
 export const glasses = sqliteTable("glasses", {
@@ -44,6 +48,8 @@ export const glasses = sqliteTable("glasses", {
   name: text("name").notNull().unique(),
   icon: text("icon").notNull(),
   owned: integer("owned", { mode: "boolean" }).notNull().default(false),
+  /** One photo of our own glass: the stored file's base name. */
+  photo: text("photo"),
 });
 
 export const METHODS = ["shaken", "stirred", "built", "blended", "muddled"] as const;

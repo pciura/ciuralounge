@@ -3,7 +3,7 @@
 import { useActionState, useRef, useEffect } from "react";
 import { addBottle, type AddState } from "./actions";
 
-const CATEGORIES: [string, string][] = [
+export const CATEGORIES: [string, string][] = [
   ["spirit", "Spirit"],
   ["liqueur", "Liqueur"],
   ["wine", "Wine & vermouth"],
@@ -15,7 +15,7 @@ const CATEGORIES: [string, string][] = [
   ["other", "Other"],
 ];
 
-const field =
+export const field =
   "h-12 w-full rounded-[10px] border border-lounge-line bg-lounge-bg px-3 text-[16px] text-lounge-text placeholder:text-lounge-muted/70 focus:border-lounge-gold focus:outline-none";
 
 /** Add a bottle that isn't on the list yet. It's added as in stock. */

@@ -12,11 +12,13 @@ services:
     restart: unless-stopped
     environment:
       APP_URL: ${APP_URL:-}
+      # Optional: lets Claude read bottle labels from photos. Empty = off.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     # Localhost only. Phones reach it through `tailscale serve` (HTTPS on the tailnet).
     ports:
       - "127.0.0.1:${APP_PORT:-3200}:3000"
     volumes:
-      # The database (cocktails.db) and drink photos.
+      # The database (cocktails.db) and photos (drinks, bottles, glasses).
       - data:/data
     read_only: true
     tmpfs:

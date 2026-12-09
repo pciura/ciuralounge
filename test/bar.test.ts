@@ -34,7 +34,7 @@ describe("bar", () => {
   });
 
   it("adds a new bottle in stock and refuses duplicates and bad input", () => {
-    expect(addIngredient({ name: "  Mezcal ", category: "spirit", abv: 42 }, db)).toEqual({ ok: true });
+    expect(addIngredient({ name: "  Mezcal ", category: "spirit", abv: 42 }, db)).toMatchObject({ ok: true });
     expect(find("Mezcal")).toMatchObject({ inStock: true, abv: 42 });
     expect(addIngredient({ name: "mezcal", category: "spirit", abv: null }, db).ok).toBe(false);
     expect(addIngredient({ name: "", category: "spirit", abv: null }, db).ok).toBe(false);

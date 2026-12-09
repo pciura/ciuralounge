@@ -19,7 +19,13 @@
 - Bar screen: Bottles view grouped by category (tap = have it, Low pill = running low, counts per group), Add a bottle form, Glassware view (12 glasses, tap = owned). Starter list of 39 bottles and 12 glasses is seeded on first start only, all marked "don't have" so Paul and Flendy tick what they own.
 - Deployed on linux01: https://linux01.tail4f7d22.ts.net:8443 (see DEPLOY.md).
 
+## Done (step 2b, Paul's request 2026-12-09)
+- One photo per bottle and per glass: camera button on each bottle row and glass tile, tap to view full screen, replace or remove. Stored as WebP (1600 / 600 square / 200) in /data/photos, served from /photos/<key>-<size>.webp (cached forever; the key changes with each photo).
+- "Add a bottle by photo": Claude (claude-opus-5-5, low effort, structured output) reads the label: brand, the generic name recipes use, category, ABV, and which bar item it is. Matching bottle gets the brand and photo; otherwise it is added as new. "Add a glass by photo" recognises the glass type. Off unless ANTHROPIC_API_KEY is set (Paul chose this over typing or local OCR).
+- New columns: ingredients.brand, ingredients.photo, glasses.photo (migration 0001). sharp and @anthropic-ai/sdk are now runtime dependencies.
+
 ## Next
+- Put an Anthropic API key in linux01's .env (Paul).
 - Step 3: recipes.
 - Recipe "Make it" mode (Paul 2026-12-09): ingredients and measures on one screen while mixing.
 

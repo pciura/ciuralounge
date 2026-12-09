@@ -3,10 +3,22 @@
 import { useOptimistic, useTransition } from "react";
 import { Icon } from "@/components/icons";
 import { toggleLow, toggleStock } from "./actions";
+import { BottleThumb } from "./bar-photo";
 
-export type Item = { id: number; name: string; abv: number; inStock: boolean; low: boolean };
+export type Item = {
+  id: number;
+  name: string;
+  abv: number;
+  inStock: boolean;
+  low: boolean;
+  brand: string | null;
+  photo: string | null;
+};
 type Group = { category: string; label: string; items: Item[] };
 type Change = { id: number; inStock?: boolean; low?: boolean };
+
+const detail = (i: Item) =>
+  [i.brand, i.abv > 0 ? (i.brand ? `${i.abv}%` : `${i.abv}% ABV`) : null].filter(Boolean).join(" · ");
 
 /** Bottles by category. Tap a row to mark it in or out; "Low" flags it as running low. */
 export function Bottles({ groups }: { groups: Group[] }) {
@@ -65,15 +77,16 @@ export function Bottles({ groups }: { groups: Group[] }) {
                       >
                         {i.name}
                       </span>
-                      {i.abv > 0 ? <span className="text-[12px] text-lounge-muted">{i.abv}% ABV</span> : null}
+                      {detail(i) ? <span className="truncate text-[12px] text-lounge-muted">{detail(i)}</span> : null}
                     </span>
                   </button>
+                  <BottleThumb id={i.id} name={i.name} photo={i.photo} />
                   <button
                     type="button"
                     aria-pressed={i.low}
                     aria-label={`${i.name} running low`}
                     onClick={() => change({ id: i.id, low: !i.low }, () => toggleLow(i.id, !i.low))}
-                    className={`mr-3 flex h-8 flex-none items-center rounded-full px-3 text-[12px] font-bold tracking-[0.06em] uppercase ${
+                    className={`mr-3 ml-2.5 flex h-8 flex-none items-center rounded-full px-3 text-[12px] font-bold tracking-[0.06em] uppercase ${
                       i.low
                         ? "bg-lounge-amber text-lounge-bg"
                         : "border border-lounge-line text-lounge-muted"

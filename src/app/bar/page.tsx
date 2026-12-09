@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageTitle, Wordmark } from "@/components/page-header";
 import { listBar, listGlasses } from "@/server/bar";
+import { labelReadingEnabled } from "@/server/label";
 import { AddBottle } from "./add-bottle";
+import { AddByPhoto } from "./add-by-photo";
 import { Bottles } from "./bottles";
 import { Glassware } from "./glassware";
 
@@ -16,6 +18,7 @@ export default async function BarPage({ searchParams }: { searchParams: Promise<
   const bottles = groups.flatMap((g) => g.items);
   const inStock = bottles.filter((b) => b.inStock).length;
   const owned = glasses.filter((g) => g.owned).length;
+  const readLabels = labelReadingEnabled();
 
   const tab = (active: boolean) =>
     `flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full text-[15px] font-semibold ${
@@ -36,16 +39,18 @@ export default async function BarPage({ searchParams }: { searchParams: Promise<
       </nav>
       {showGlasses ? (
         <>
-          <p className="text-[15px] leading-relaxed text-lounge-muted">
+          <p className="text-[15px] leading-relaxed text-balance text-lounge-muted">
             Tap the glasses you own. Recipes will tell you if one is missing.
           </p>
+          <AddByPhoto kind="glass" readLabels={readLabels} glasses={glasses.map(({ id, name }) => ({ id, name }))} />
           <Glassware glasses={glasses} />
         </>
       ) : (
         <>
-          <p className="text-[15px] leading-relaxed text-lounge-muted">
+          <p className="text-[15px] leading-relaxed text-balance text-lounge-muted">
             Tap the bottles you have. Mark one Low when it&apos;s running out.
           </p>
+          <AddByPhoto kind="bottle" readLabels={readLabels} />
           <Bottles groups={groups} />
           <AddBottle />
         </>

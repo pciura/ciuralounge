@@ -45,6 +45,16 @@ docker compose up -d --build
 
 The database and photos live in the Docker volume `ciuralounge_data` and survive updates.
 
+## Reading labels from photos (optional)
+
+"Add a bottle by photo" can have Claude read the label (brand, type, strength) and "Add a glass by photo" can recognise the glass. Only the photo and the list of bar item names are sent to Anthropic; nothing about anyone. It costs about a cent per photo.
+
+1. Create an API key at console.anthropic.com (or reuse an existing one).
+2. Add it to `.env` in this folder: `ANTHROPIC_API_KEY=sk-ant-...`
+3. `docker compose up -d` to restart with the key.
+
+Without a key everything still works; you just type the details yourself.
+
 ## Safety
 
 Only run `docker compose` commands **from this folder**. Never run `docker system prune` or `docker compose down` anywhere else: other apps on this server must not be touched.
