@@ -51,7 +51,7 @@ export async function readBottleLabel(jpeg: Buffer, names: string[]): Promise<Bo
   const prompt = [
     "This is a photo of a bottle from our home bar. Read the label.",
     'brand: the product as printed, e.g. "Espolòn Blanco" or "Luxardo Maraschino" (empty if unreadable).',
-    'name: the generic ingredient a cocktail recipe would call for, e.g. "Blanco tequila", "Gin", "Maraschino liqueur", "Sweet vermouth".',
+    'name: the generic ingredient a cocktail recipe would call for, e.g. "Blanco tequila", "Cachaça", "Maraschino liqueur", "Sweet vermouth". Always the specific kind of drink, never just a category word like "Spirit" or "Liqueur".',
     "category: the best fit.",
     "abv: the alcohol % by volume printed on the label, or 0 if not shown and not well known.",
     "match: if the bottle is one of the items in this list, that item's exact text; otherwise empty.",
