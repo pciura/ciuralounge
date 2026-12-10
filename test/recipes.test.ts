@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { openDb, type Db } from "@/server/db";
 import { setInStock } from "@/server/bar";
-import { getRecipe, listRecipes, setFavorite } from "@/server/recipes";
+import { cleanRecipe, deleteRecipe, getRecipe, listRecipes, recipeForEdit, saveRecipe, setFavorite } from "@/server/recipes";
 import { STARTER_RECIPES } from "@/server/db/recipe-data";
 import { ingredients } from "@/server/db/schema";
-import { drinkStrength, formatMeasure, rimText, standardDrinksText } from "@/lib/drink";
+import { amountInput, drinkStrength, formatMeasure, parseAmount, rimText, standardDrinksText } from "@/lib/drink";
 
 let db: Db;
 beforeEach(() => {
@@ -114,5 +114,93 @@ describe("strength", () => {
     expect(labels["Aperol Spritz"]).toBe("Light");
     expect(labels["Daiquiri"]).toBe("Medium");
     expect(labels["Manhattan"]).toBe("Strong");
+  });
+});
+
+describe("typing amounts", () => {
+  it("reads the ways people write measures", () => {
+    expect(parseAmount("1½")).toBe(1.5);
+    expect(parseAmount("1 ½")).toBe(1.5);
+    expect(parseAmount("1 1/2")).toBe(1.5);
+    expect(parseAmount("3/4")).toBe(0.75);
+    expect(parseAmount("¾")).toBe(0.75);
+    expect(parseAmount("0,75")).toBe(0.75);
+    expect(parseAmount("8")).toBe(8);
+    expect(parseAmount("")).toBeNull();
+    expect(parseAmount("a bit")).toBeUndefined();
+    expect(parseAmount("1/0")).toBeUndefined();
+    expect(amountInput(1.5)).toBe("1½");
+    expect(amountInput(0.75)).toBe("¾");
+    expect(amountInput(8)).toBe("8");
+    expect(amountInput(0.6)).toBe("0.6");
+  });
+});
+
+describe("adding and editing recipes", () => {
+  const form = (over: Record<string, unknown> = {}) => ({
+    name: "Paper Plane",
+    glassId: 4,
+    method: "shaken",
+    ice: "none",
+    rim: "none",
+    rimNote: "ignored",
+    garnish: "",
+    family: "Sour",
+    steps: ["Shake with ice.", "", "Strain into a coupe."],
+    about: "",
+    notes: "",
+    lines: [
+      { name: "bourbon", amount: 0.75, unit: "oz" },
+      { name: "Aperol", amount: 0.75, unit: "oz" },
+      { name: "Amaro Nonino", amount: 0.75, unit: "oz", category: "liqueur", abv: 35 },
+      { name: "Lemon juice", amount: 0.75, unit: "oz" },
+      { name: "", amount: null, unit: "oz" },
+    ],
+    ...over,
+  });
+
+  it("saves a new drink and adds unknown ingredients to the bar, out of stock", () => {
+    const c = cleanRecipe(form());
+    if (!c.ok) throw new Error(c.error);
+    const saved = saveRecipe(null, c.recipe, c.lines, null, db);
+    if (!saved.ok) throw new Error(saved.error);
+    const r = getRecipe(saved.id, db)!;
+    expect(r.lines.map((l) => l.name)).toEqual(["Bourbon", "Aperol", "Amaro Nonino", "Lemon juice"]);
+    expect(r.steps).toEqual(["Shake with ice.", "Strain into a coupe."]);
+    expect(r.rimNote).toBeNull();
+    const amaro = r.lines.find((l) => l.name === "Amaro Nonino")!;
+    expect([amaro.category, amaro.abv, amaro.inStock]).toEqual(["liqueur", 35, false]);
+    expect(listRecipes(db)).toHaveLength(16);
+  });
+
+  it("edits a classic in place and reorders its ingredients", () => {
+    const negroni = listRecipes(db).find((r) => r.name === "Negroni")!;
+    const edit = recipeForEdit(negroni.id, db)!;
+    const c = cleanRecipe({ ...edit, lines: [...edit.lines].reverse(), garnish: "Orange slice" });
+    if (!c.ok) throw new Error(c.error);
+    expect(saveRecipe(negroni.id, c.recipe, c.lines, null, db).ok).toBe(true);
+    const r = getRecipe(negroni.id, db)!;
+    expect(r.lines.map((l) => l.name)).toEqual(["Sweet vermouth", "Campari", "Gin"]);
+    expect(r.garnish).toBe("Orange slice");
+    expect(r.about).toContain("Florence");
+  });
+
+  it("refuses duplicates, missing names and empty drinks in plain words", () => {
+    expect(cleanRecipe(form({ name: " " }))).toEqual({ ok: false, error: "Give the drink a name." });
+    expect(cleanRecipe(form({ lines: [] }))).toEqual({ ok: false, error: "Add at least one ingredient." });
+    const twice = cleanRecipe(form({ lines: [{ name: "Gin", amount: 1, unit: "oz" }, { name: "gin", amount: 1, unit: "oz" }] }));
+    expect(twice).toEqual({ ok: false, error: "gin is listed twice." });
+    const c = cleanRecipe(form({ name: "negroni" }));
+    if (!c.ok) throw new Error(c.error);
+    expect(saveRecipe(null, c.recipe, c.lines, null, db)).toEqual({ ok: false, error: "There's already a drink called negroni." });
+  });
+
+  it("deletes a recipe but keeps the bar", () => {
+    const before = db.select({ id: ingredients.id }).from(ingredients).all().length;
+    const id = listRecipes(db)[0]!.id;
+    expect(deleteRecipe(id, db).found).toBe(true);
+    expect(getRecipe(id, db)).toBeNull();
+    expect(db.select({ id: ingredients.id }).from(ingredients).all().length).toBe(before);
+    expect(deleteRecipe(id, db).found).toBe(false);
   });
 });

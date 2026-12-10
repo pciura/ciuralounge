@@ -1,6 +1,6 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { getDb, type Db } from "./db";
-import { glasses, ingredients, recipeIngredients, recipes } from "./db/schema";
+import { glasses, ICE, INGREDIENT_CATEGORIES, ingredients, METHODS, recipeIngredients, recipes, RIMS, UNITS } from "./db/schema";
 import { drinkStrength, type Method, type Strength, type Unit } from "@/lib/drink";
 
 const db = (d?: Db) => d ?? getDb().db;
@@ -155,4 +155,191 @@ export function getRecipe(id: number, d?: Db): Recipe | null {
 
 export function setFavorite(id: number, favorite: boolean, d?: Db): void {
   db(d).update(recipes).set({ favorite }).where(eq(recipes.id, id)).run();
+}
+
+export type LineInput = {
+  name: string;
+  amount: number | null;
+  unit: Unit;
+  optional: boolean;
+  note: string | null;
+  /** Only used when the ingredient is new to the bar. */
+  category: (typeof INGREDIENT_CATEGORIES)[number];
+  abv: number;
+};
+
+export type RecipeInput = {
+  name: string;
+  glassId: number | null;
+  method: Method;
+  ice: (typeof ICE)[number];
+  rim: (typeof RIMS)[number];
+  rimNote: string | null;
+  garnish: string | null;
+  family: string | null;
+  steps: string[];
+  about: string | null;
+  notes: string | null;
+};
+
+const text = (v: unknown, max: number): string | null => {
+  if (typeof v !== "string") return null;
+  const t = v.trim().replace(/\s+/g, " ");
+  return t ? t.slice(0, max) : null;
+};
+const oneOf = <T extends string>(list: readonly T[], v: unknown, fallback: T): T =>
+  list.includes(v as T) ? (v as T) : fallback;
+
+/** Checks and tidies what the form sends. Returns a plain-language problem when something's off. */
+export function cleanRecipe(raw: unknown): { ok: true; recipe: RecipeInput; lines: LineInput[] } | { ok: false; error: string } {
+  if (!raw || typeof raw !== "object") return { ok: false, error: "Nothing to save." };
+  const r = raw as Record<string, unknown>;
+  const name = text(r.name, 60);
+  if (!name) return { ok: false, error: "Give the drink a name." };
+  const rawLines = Array.isArray(r.lines) ? r.lines.slice(0, 20) : [];
+  const lines: LineInput[] = [];
+  const seen = new Set<string>();
+  for (const l of rawLines as Record<string, unknown>[]) {
+    const lineName = text(l?.name, 60);
+    if (!lineName) continue;
+    const key = lineName.toLowerCase();
+    if (seen.has(key)) return { ok: false, error: `${lineName} is listed twice.` };
+    seen.add(key);
+    const amount = l.amount == null ? null : Number(l.amount);
+    if (amount != null && !(Number.isFinite(amount) && amount > 0 && amount <= 1000))
+      return { ok: false, error: `Check the amount for ${lineName}.` };
+    const abv = Number(l.abv ?? 0);
+    lines.push({
+      name: lineName,
+      amount,
+      unit: oneOf(UNITS, l.unit, "oz"),
+      optional: l.optional === true,
+      note: text(l.note, 40),
+      category: oneOf(INGREDIENT_CATEGORIES, l.category, "other"),
+      abv: Number.isFinite(abv) ? Math.min(100, Math.max(0, abv)) : 0,
+    });
+  }
+  if (!lines.length) return { ok: false, error: "Add at least one ingredient." };
+  const glassId = Number(r.glassId);
+  return {
+    ok: true,
+    lines,
+    recipe: {
+      name,
+      glassId: Number.isInteger(glassId) && glassId > 0 ? glassId : null,
+      method: oneOf(METHODS, r.method, "shaken"),
+      ice: oneOf(ICE, r.ice, "cubes"),
+      rim: oneOf(RIMS, r.rim, "none"),
+      rimNote: text(r.rimNote, 40),
+      garnish: text(r.garnish, 60),
+      family: text(r.family, 30),
+      steps: (Array.isArray(r.steps) ? r.steps : [])
+        .map((st) => text(st, 300))
+        .filter((st): st is string => Boolean(st))
+        .slice(0, 12),
+      about: typeof r.about === "string" && r.about.trim() ? r.about.trim().slice(0, 800) : null,
+      notes: typeof r.notes === "string" && r.notes.trim() ? r.notes.trim().slice(0, 800) : null,
+    },
+  };
+}
+
+/**
+ * Saves a new recipe (no id) or replaces an existing one's details and ingredients.
+ * Ingredients we don't have yet are added to the bar, marked out of stock.
+ */
+export function saveRecipe(
+  id: number | null,
+  recipe: RecipeInput,
+  lines: LineInput[],
+  addedBy: number | null,
+  d?: Db,
+): { ok: true; id: number } | { ok: false; error: string } {
+  const conn = db(d);
+  const clash = conn
+    .select({ id: recipes.id })
+    .from(recipes)
+    .where(id ? and(sql`lower(${recipes.name}) = lower(${recipe.name})`, ne(recipes.id, id)) : sql`lower(${recipes.name}) = lower(${recipe.name})`)
+    .get();
+  if (clash) return { ok: false, error: `There's already a drink called ${recipe.name}.` };
+  if (id && !conn.select({ id: recipes.id }).from(recipes).where(eq(recipes.id, id)).get()) return { ok: false, error: "That recipe is gone." };
+  if (recipe.glassId && !conn.select({ id: glasses.id }).from(glasses).where(eq(glasses.id, recipe.glassId)).get()) recipe.glassId = null;
+
+  const values = {
+    name: recipe.name,
+    glassId: recipe.glassId,
+    method: recipe.method,
+    ice: recipe.ice,
+    rim: recipe.rim,
+    rimNote: recipe.rim === "none" ? null : recipe.rimNote,
+    garnish: recipe.garnish,
+    family: recipe.family,
+    instructions: recipe.steps.join("\n"),
+    about: recipe.about,
+    notes: recipe.notes,
+  };
+  const savedId = conn.transaction((tx) => {
+    const rid = id
+      ? (tx.update(recipes).set(values).where(eq(recipes.id, id)).run(), id)
+      : tx.insert(recipes).values({ ...values, addedBy }).returning({ id: recipes.id }).get().id;
+    tx.delete(recipeIngredients).where(eq(recipeIngredients.recipeId, rid)).run();
+    lines.forEach((l, i) => {
+      let ing = tx
+        .select({ id: ingredients.id })
+        .from(ingredients)
+        .where(sql`lower(${ingredients.name}) = lower(${l.name})`)
+        .get();
+      ing ??= tx
+        .insert(ingredients)
+        .values({ name: l.name, category: l.category, abv: l.abv })
+        .returning({ id: ingredients.id })
+        .get();
+      tx.insert(recipeIngredients)
+        .values({ recipeId: rid, ingredientId: ing.id, amount: l.amount, unit: l.unit, optional: l.optional, note: l.note, sortOrder: i })
+        .run();
+    });
+    return rid;
+  });
+  return { ok: true, id: savedId };
+}
+
+/** Removes a recipe and its tasting log. Returns its photo key so the files can go too. */
+export function deleteRecipe(id: number, d?: Db): { found: boolean; photo: string | null } {
+  const row = db(d).select({ photo: recipes.photo }).from(recipes).where(eq(recipes.id, id)).get();
+  if (!row) return { found: false, photo: null };
+  db(d).delete(recipes).where(eq(recipes.id, id)).run();
+  return { found: true, photo: row.photo };
+}
+
+/** Everything the edit form needs to pick from. */
+export function recipeFormOptions(d?: Db) {
+  return {
+    glasses: db(d).select({ id: glasses.id, name: glasses.name, icon: glasses.icon, owned: glasses.owned }).from(glasses).orderBy(asc(glasses.id)).all(),
+    ingredients: db(d)
+      .select({ name: ingredients.name, category: ingredients.category, abv: ingredients.abv, inStock: ingredients.inStock })
+      .from(ingredients)
+      .orderBy(asc(ingredients.name))
+      .all(),
+  };
+}
+
+/** The raw fields of one recipe, for the edit form. */
+export function recipeForEdit(id: number, d?: Db) {
+  const r = getRecipe(id, d);
+  if (!r) return null;
+  const row = db(d).select({ glassId: recipes.glassId }).from(recipes).where(eq(recipes.id, id)).get();
+  return {
+    id: r.id,
+    name: r.name,
+    glassId: row?.glassId ?? null,
+    method: r.method,
+    ice: r.ice,
+    rim: r.rim,
+    rimNote: r.rimNote,
+    garnish: r.garnish,
+    family: r.family,
+    steps: r.steps,
+    about: r.about,
+    notes: r.notes,
+    lines: r.lines.map((l) => ({ name: l.name, amount: l.amount, unit: l.unit, optional: l.optional, note: l.note })),
+  };
 }

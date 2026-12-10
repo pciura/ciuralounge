@@ -152,3 +152,32 @@ export function rimText(rim: string, note: string | null): string {
   const base = rim === "other" ? "Rim" : `${rim[0]!.toUpperCase()}${rim.slice(1)}`;
   return note ? `${base}, ${note}` : base;
 }
+
+const VULGAR: Record<string, number> = { "¼": 0.25, "½": 0.5, "¾": 0.75, "⅓": 1 / 3, "⅔": 2 / 3, "⅛": 0.125 };
+
+/**
+ * Reads an amount the way people type it: "1½", "1 1/2", "1.5", "3/4", "¾", "8".
+ * Empty means no amount (fine for "top" or "rinse"). Returns undefined when it can't be read.
+ */
+export function parseAmount(text: string): number | null | undefined {
+  const t = text.trim().replace(",", ".").replace(/\s+/g, " ");
+  if (!t) return null;
+  let n: number | undefined;
+  let m: RegExpExecArray | null;
+  if ((m = /^\d+(?:\.\d+)?$/.exec(t))) n = Number(t);
+  else if ((m = /^(\d+)? ?([¼½¾⅓⅔⅛])$/.exec(t))) n = Number(m[1] ?? 0) + VULGAR[m[2]!]!;
+  else if ((m = /^(?:(\d+) )?(\d+) ?\/ ?(\d+)$/.exec(t)) && Number(m[3]) > 0) n = Number(m[1] ?? 0) + Number(m[2]) / Number(m[3]);
+  return n !== undefined && n > 0 && n <= 1000 ? n : undefined;
+}
+
+/** An amount as it goes back in the edit box: 1.5 → "1½", 8 → "8". */
+export function amountInput(n: number | null): string {
+  if (n == null) return "";
+  const f = fraction(n);
+  return f && Math.abs(VULGAR_VALUE(f) - n) < 0.001 ? f : String(n);
+}
+
+function VULGAR_VALUE(f: string): number {
+  const last = f.slice(-1);
+  return last in VULGAR ? Number(f.slice(0, -1) || 0) + VULGAR[last]! : Number(f);
+}

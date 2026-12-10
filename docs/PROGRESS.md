@@ -39,8 +39,10 @@
 - Recipe card /recipes/<id>: favorite star, Glass/Method/Ice/Rim icon row, strength (ABV after dilution + US standard drinks, src/lib/drink.ts), ×1/×2/×4/×8 and oz/ml (oz/ml remembered per phone), gold check = in the bar, finishing touches, method, About this drink.
 - "Make it" /recipes/<id>/make: full-screen, no scroll down to 375×600, prep strip, big tap-to-check measures, one method step at a time, servings, screen kept awake (Wake Lock).
 
+## Done (step 3b, 2026-12-10)
+- Add a recipe (/recipes/new, button under the Cocktails list) and Edit (/recipes/<id>/edit, link on each card): icon pickers for glass, method, ice and rim; ingredients with autocomplete from the bar, amounts typed like 1½, 3/4 or 0.75, measure, optional, note, move up/down; ingredients new to the bar get a category and ABV and are added as "don't have". Steps one per line, family, About this drink, notes. Delete with confirm (tasting log goes too). Any recipe, classics included, can be edited.
+
 ## Next
-- Step 3b: add and edit recipes (Paul's favorites), drink photo comes in step 5.
 - Step 4: can make now, one bottle away, swaps.
 
 ## Open questions

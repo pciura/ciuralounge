@@ -83,6 +83,14 @@ export function CocktailList({ recipes }: { recipes: RecipeSummary[] }) {
           {favs && !q ? "No favorites yet. Tap the star on a drink to add it here." : "No drinks match that."}
         </p>
       )}
+
+      <Link
+        href="/recipes/new"
+        className="flex h-12 items-center justify-center gap-1.5 rounded-full border border-dashed border-lounge-line text-[16px] font-semibold text-lounge-gold"
+      >
+        <Icon name="plus" size={18} />
+        Add a recipe
+      </Link>
     </div>
   );
 }

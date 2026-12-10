@@ -38,10 +38,15 @@ export default async function RecipePage({ params }: Props) {
   return (
     <div className="flex flex-col gap-5">
       <Wordmark />
-      <Link href="/recipes" className="-my-1 flex h-9 items-center gap-1 self-start text-[15px] text-lounge-muted">
-        <Icon name="back" size={16} />
-        Cocktails
-      </Link>
+      <div className="-my-1 flex h-9 items-center justify-between">
+        <Link href="/recipes" className="flex h-9 items-center gap-1 text-[15px] text-lounge-muted">
+          <Icon name="back" size={16} />
+          Cocktails
+        </Link>
+        <Link href={`/recipes/${r.id}/edit`} className="flex h-9 items-center px-1 text-[15px] font-semibold text-lounge-gold">
+          Edit
+        </Link>
+      </div>
 
       <div className="relative flex h-[188px] items-center justify-center overflow-hidden rounded-[14px] border border-lounge-line bg-lounge-surface text-lounge-gold">
         {r.photo ? (
