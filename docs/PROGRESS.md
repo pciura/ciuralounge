@@ -73,6 +73,11 @@
 - Names of things are in Title Case: ingredients, glasses, syrups/juices, drinks (`titleCase` in `src/lib/title-case.ts`; small words like "in", "de" stay small; capitals typed are never lowered). Existing databases are renamed once on start (settings key `names_titlecased`); new names are title-cased when saved. Page titles, tabs and main buttons too; sentences stay sentence case.
 - Ingredient lineups in lists show whole names only (a second name that doesn't fit is dropped, never cut).
 
+## Done (requests, Surprise Me, Last Made; Paul 2026-12-10, picked mockup option A)
+- Drink requests: "Request This Drink" on a recipe card (one open request per person; tap again to take back). The other person sees a banner at the top of Make Now with Make It (marks it made, opens Make It mode) and Not Tonight. The asker sees a one-line status on Make Now. A night runs until 5 AM (`barDay`). Table `drink_requests` (migration 0008), `src/server/requests.ts`. In-app only, no phone notifications.
+- Surprise Me on Make Now: `/surprise` picks a random cocktail we can make (swaps allowed, no mocktails); the card then offers "Surprise Me Again".
+- Last Made: Ready Now rows say "Last made 4 days ago" / "Not made yet"; the card says "Last made … by …" (from the tasting log; `lastMade`, `daysAgo`).
+
 ## Next
 - Taste dots (Paul 2026-12-10): sweet/sour/bitter/... colored dots on lists and chips on the card, filters; mockup first.
 - Step 8: Paul's favorite recipes.

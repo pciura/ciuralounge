@@ -11,7 +11,7 @@ const drinks = (n: number) => (n === 1 ? "1 drink" : `${n} drinks`);
 function why(i: ShopItem): string {
   if (i.unlocks.length > 2) return `Unlocks ${drinks(i.unlocks.length)}`;
   if (i.unlocks.length) return `Unlocks the ${i.unlocks.join(" and ")}`;
-  return [`In ${drinks(i.usedIn)}`, i.coveredBy ? `${i.coveredBy} covers it for now` : null].filter(Boolean).join(" · ");
+  return [`In ${drinks(i.usedIn)}`, i.coveredBy ? `or use ${i.coveredBy}` : null].filter(Boolean).join(" · ");
 }
 
 /** The list, with a tap-to-tick circle on each line. Ticked lines go into the bar and drop off the list. */

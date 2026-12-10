@@ -57,6 +57,13 @@
       "when": 1796869788190,
       "tag": "0007_recipe_tastes_fill",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796902787379,
+      "tag": "0008_drink_requests",
+      "breakpoints": true
     }
   ]
 }

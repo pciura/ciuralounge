@@ -6,6 +6,8 @@ import type { TasteKey } from "@/lib/tastes";
 import { photoSrc } from "@/lib/photo-upload";
 import type { StrengthLabel } from "@/lib/drink";
 
+const sep = (s: string) => (s.includes(" · ") ? " · " : s.includes(" + ") ? " + " : null);
+
 /** One drink in a list: glass icon or photo, name, a short line under it, and its strength. */
 export function DrinkRow({
   href,
@@ -48,12 +50,13 @@ export function DrinkRow({
               </span>
             ) : null}
           </span>
-          {sub.includes(" · ") ? (
-            // An ingredient lineup: whole names only. One that doesn't fit drops to a hidden second line.
-            <span className="flex h-[1lh] flex-wrap overflow-hidden text-[13px] text-lounge-muted">
-              {sub.split(" · ").map((part, i) => (
+          {sep(sub) ? (
+            // A list of names ("Gin · Campari", "With Lime Juice + Agave Syrup"): whole names only.
+            // One that doesn't fit drops to a hidden second line instead of being cut.
+            <span className={`flex h-[1lh] flex-wrap overflow-hidden text-[13px] ${subTone === "gold" ? "text-lounge-gold" : "text-lounge-muted"}`}>
+              {sub.split(sep(sub)!).map((part, i) => (
                 <span key={i} className={i ? "whitespace-nowrap" : "max-w-full truncate"}>
-                  {i ? <>&nbsp;·&nbsp;</> : null}
+                  {i ? <>&nbsp;{sep(sub)!.trim()}&nbsp;</> : null}
                   {part}
                 </span>
               ))}

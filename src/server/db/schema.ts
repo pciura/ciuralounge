@@ -213,3 +213,25 @@ export const settings = sqliteTable("settings", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
 });
+
+export const REQUEST_STATUS = ["open", "made", "declined"] as const;
+
+/**
+ * "Could you make me this tonight?": one person asks the other for a drink.
+ * Shown as a banner on the other person's Make Now until answered or the night ends.
+ */
+export const drinkRequests = sqliteTable("drink_requests", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  recipeId: integer("recipe_id")
+    .notNull()
+    .references(() => recipes.id, { onDelete: "cascade" }),
+  requestedBy: integer("requested_by")
+    .notNull()
+    .references(() => users.id),
+  /** The evening it belongs to (YYYY-MM-DD, local; a night runs until 5 AM). */
+  barDay: text("bar_day").notNull(),
+  status: text("status", { enum: REQUEST_STATUS }).notNull().default("open"),
+  answeredBy: integer("answered_by").references(() => users.id),
+  answeredAt: text("answered_at"),
+  createdAt: createdAt(),
+});

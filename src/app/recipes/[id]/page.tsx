@@ -7,11 +7,15 @@ import { StrengthBadge } from "@/components/strength-badge";
 import { ICE_ICON, ICE_LABEL, METHOD_LABEL, rimText, standardDrinksText } from "@/lib/drink";
 import { applySwaps, getRecipe } from "@/server/recipes";
 import { availability, parseSwapParam, swapParam, swapPickList, swapTable } from "@/server/makeable";
-import { currentPerson } from "@/server/people";
-import { averages, tastingLog } from "@/server/tastings";
+import { averages, lastMade, tastingLog } from "@/server/tastings";
 import { DrinkList, DrinkRow } from "@/components/drink-row";
 import { TasteChip } from "@/components/tastes";
 import { similarTo } from "@/server/suggest";
+import { currentPerson, listPeople } from "@/server/people";
+import { myRequest } from "@/server/requests";
+import { today } from "@/server/today";
+import { daysAgo } from "@/lib/when";
+import { RequestButton } from "./request-button";
 import { DrinkHero } from "./drink-hero";
 import { TastingLog } from "./tasting-log";
 import { FavoriteButton } from "./favorite-button";
@@ -19,7 +23,7 @@ import { RecipeMeasures } from "./recipe-measures";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ swap?: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ swap?: string; surprise?: string }> };
 
 const load = async (params: Props["params"]) => {
   const id = Number((await params).id);
@@ -34,7 +38,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function RecipePage({ params, searchParams }: Props) {
   const base = await load(params);
   if (!base) notFound();
-  const r = applySwaps(base, parseSwapParam((await searchParams).swap));
+  const sp = await searchParams;
+  const r = applySwaps(base, parseSwapParam(sp.swap));
+  const me = await currentPerson();
+  const others = listPeople().filter((p) => p.id !== me?.id);
+  const mine = me ? myRequest(me.id) : null;
+  const myOpen = mine?.status === "open" ? mine : null;
+  const last = lastMade().get(r.id);
   const pairs = r.lines.filter((l) => l.swappedFrom).map((l) => ({ fromId: l.swappedFrom!.id, toId: l.ingredientId }));
   const swaps = swapTable();
   const inDrink = new Set(r.lines.map((l) => l.ingredientId));
@@ -84,6 +94,16 @@ export default async function RecipePage({ params, searchParams }: Props) {
               : `about ${Math.round(r.strength.abv)}% ABV · ${standardDrinksText(r.strength.standardDrinks)}`}
           </p>
         </div>
+        {last ? (
+          <p className="flex items-center gap-2 text-[14px] text-lounge-muted">
+            <span className="flex-none text-lounge-gold">
+              <Icon name="clock" size={16} />
+            </span>
+            <span className="min-w-0 truncate">
+              Last made {daysAgo(last.madeOn, today())} by {last.by}
+            </span>
+          </p>
+        ) : null}
         {r.tastes.length ? (
           <div className="flex gap-1.5 pt-1" aria-label="Tastes">
             {r.tastes.map((t) => (
@@ -92,6 +112,26 @@ export default async function RecipePage({ params, searchParams }: Props) {
           </div>
         ) : null}
       </div>
+
+      {sp.surprise ? (
+        <Link
+          href={`/surprise?not=${r.id}`}
+          prefetch={false}
+          className="-mt-1 flex h-11 items-center justify-center gap-2 rounded-full border border-dashed border-lounge-line text-[15px] font-semibold text-lounge-gold"
+        >
+          <Icon name="dice" size={18} />
+          Not This One? Surprise Me Again
+        </Link>
+      ) : null}
+
+      {me && others.length ? (
+        <RequestButton
+          requested={myOpen?.recipeId === r.id}
+          othersNames={others.map((p) => p.name).join(" and ")}
+          replaces={myOpen && myOpen.recipeId !== r.id ? myOpen.recipeName : null}
+          recipeId={r.id}
+        />
+      ) : null}
 
       <ul className="grid grid-cols-4 overflow-hidden rounded-[14px] border border-lounge-line bg-lounge-surface" aria-label="How it's served">
         {facts.map((f) => (

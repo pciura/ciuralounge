@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { deletePhoto } from "@/server/photos";
 import { markOut } from "@/server/bar";
 import { addSwap, removeSwap } from "@/server/makeable";
+import { answerRequest, requestDrink, withdrawRequest } from "@/server/requests";
 import { currentPerson } from "@/server/people";
 import { deleteTasting, logTasting, rateTasting } from "@/server/tastings";
 import { clearMade, markMade, setBottleMl } from "@/server/prep";
@@ -122,5 +123,36 @@ export async function addSwapForm(input: { fromId: number; toId: number; note: s
 
 export async function removeSwapForm(fromId: number, toId: number) {
   removeSwap(ingredientId(fromId), ingredientId(toId));
+  revalidatePath("/", "layout");
+}
+
+/** "Could you make me this tonight?" Replaces any open request of mine. */
+export async function requestThis(recipeId: number) {
+  const me = await currentPerson();
+  if (!me) throw new Error("Pick who you are first");
+  requestDrink(ingredientId(recipeId), me.id);
+  revalidatePath("/", "layout");
+}
+
+export async function takeBackRequest() {
+  const me = await currentPerson();
+  if (!me) throw new Error("Pick who you are first");
+  withdrawRequest(me.id);
+  revalidatePath("/", "layout");
+}
+
+/** From the banner: on it. Opens Make It for that drink (with swaps, if the bar needs them). */
+export async function makeRequested(requestId: number, swap: string) {
+  const me = await currentPerson();
+  if (!me) throw new Error("Pick who you are first");
+  const recipeId = answerRequest(ingredientId(requestId), me.id, "made");
+  revalidatePath("/", "layout");
+  if (recipeId) redirect(`/recipes/${recipeId}/make${/^[\d,-]+$/.test(swap) && swap ? `?swap=${swap}` : ""}`);
+}
+
+export async function notTonight(requestId: number) {
+  const me = await currentPerson();
+  if (!me) throw new Error("Pick who you are first");
+  answerRequest(ingredientId(requestId), me.id, "declined");
   revalidatePath("/", "layout");
 }

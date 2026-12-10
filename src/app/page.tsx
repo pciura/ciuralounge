@@ -5,11 +5,28 @@ import { DrinkList, DrinkRow } from "@/components/drink-row";
 import { Logo, PageTitle } from "@/components/page-header";
 import { availability, oneBottleAway, swapParam } from "@/server/makeable";
 import { becauseYouLiked } from "@/server/suggest";
+import { currentPerson } from "@/server/people";
+import { myRequest, requestsForMe } from "@/server/requests";
+import { lastMade } from "@/server/tastings";
+import { today } from "@/server/today";
+import { daysAgo } from "@/lib/when";
+import { RequestBanner, MyRequestNote } from "@/components/request-banner";
+import { Icon } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
 
-export default function MakeNowPage() {
+export default async function MakeNowPage() {
+  const me = await currentPerson();
   const everything = availability();
+  const byId = new Map(everything.map((a) => [a.recipe.id, a]));
+  const asks = me ? requestsForMe(me.id) : [];
+  const mine = me ? myRequest(me.id) : null;
+  const made = lastMade();
+  const day = today();
+  const lastText = (id: number) => {
+    const m = made.get(id);
+    return m ? `Last made ${daysAgo(m.madeOn, day)}` : "Not made yet";
+  };
   // Mocktails get their own section at the end, so the cocktail lists stay grown-up.
   const all = everything.filter((a) => !a.recipe.mocktail);
   const mocktails = everything.filter((a) => a.recipe.mocktail && (a.status === "ready" || a.status === "swap"));
@@ -21,7 +38,21 @@ export default function MakeNowPage() {
   return (
     <div className="flex flex-col gap-5">
       <Logo />
+      {asks.map((r) => (
+        <RequestBanner key={r.id} request={r} availability={byId.get(r.recipeId) ?? null} />
+      ))}
       <PageTitle center eyebrow="Good evening. The bar is open." title="What Can We Make Tonight?" />
+      {mine ? <MyRequestNote request={mine} /> : null}
+      {ready.length + withSwap.length ? (
+        <Link
+          href="/surprise"
+          prefetch={false}
+          className="flex h-12 items-center justify-center gap-2 rounded-full border border-lounge-gold text-[16px] font-semibold text-lounge-gold"
+        >
+          <Icon name="dice" size={20} />
+          Surprise Me
+        </Link>
+      ) : null}
       <BatchBanner />
       <BackupBanner />
 
@@ -39,7 +70,7 @@ export default function MakeNowPage() {
         <Section title="Ready now" count={ready.length}>
           <DrinkList>
             {ready.map(({ recipe: r }) => (
-              <DrinkRow key={r.id} href={`/recipes/${r.id}`} name={r.name} glass={r.glassIcon} photo={r.photo} favorite={r.favorite} sub={r.lineup} strength={r.strength.label}
+              <DrinkRow key={r.id} href={`/recipes/${r.id}`} name={r.name} glass={r.glassIcon} photo={r.photo} favorite={r.favorite} sub={lastText(r.id)} strength={r.strength.label}
                 tastes={r.tastes} />
             ))}
           </DrinkList>

@@ -120,3 +120,16 @@ export function averages(d?: Db): Map<number, Average[]> {
   }
   return out;
 }
+
+/** When each drink was last made and by whom (from the tasting log). */
+export function lastMade(d?: Db): Map<number, { madeOn: string; by: string }> {
+  const rows = db(d)
+    .select({ recipeId: tastings.recipeId, madeOn: tastings.madeOn, by: users.name })
+    .from(tastings)
+    .innerJoin(users, eq(users.id, tastings.madeBy))
+    .orderBy(desc(tastings.madeOn), desc(tastings.id))
+    .all();
+  const map = new Map<number, { madeOn: string; by: string }>();
+  for (const r of rows) if (!map.has(r.recipeId)) map.set(r.recipeId, { madeOn: r.madeOn, by: r.by });
+  return map;
+}

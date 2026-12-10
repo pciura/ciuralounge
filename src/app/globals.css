@@ -11,6 +11,8 @@
   --color-lounge-amber: #e0a458;
   /* Alcohol-free drinks (the Mocktail badge). */
   --color-lounge-mint: #8fc7a8;
+  /* Drink requests (Flendy's colour). */
+  --color-lounge-rose: #d98c9a;
 
   --font-display: "Cinzel", Georgia, serif;
   --font-sans: "Source Sans 3", system-ui, -apple-system, sans-serif;
