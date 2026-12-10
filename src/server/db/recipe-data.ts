@@ -22,6 +22,8 @@ export type StarterRecipe = {
   garnish: string;
   family: string;
   tags: string;
+  /** Taste keys from src/lib/tastes.ts. */
+  tastes: string;
   about: string;
   steps: string[];
   items: StarterItem[];
@@ -31,6 +33,7 @@ export type StarterRecipe = {
 export const STARTER_RECIPES: StarterRecipe[] = [
   {
     name: "Negroni",
+    tastes: "bitter,boozy",
     glass: "Rocks",
     method: "stirred",
     ice: "large cube",
@@ -53,6 +56,7 @@ export const STARTER_RECIPES: StarterRecipe[] = [
   },
   {
     name: "Margarita",
+    tastes: "sour,sweet",
     glass: "Rocks",
     method: "shaken",
     ice: "cubes",
@@ -77,6 +81,7 @@ export const STARTER_RECIPES: StarterRecipe[] = [
   },
   {
     name: "Paloma",
+    tastes: "sour,fruity,bubbly",
     glass: "Highball",
     method: "built",
     ice: "cubes",
@@ -101,6 +106,7 @@ export const STARTER_RECIPES: StarterRecipe[] = [
   },
   {
     name: "Lemon Drop",
+    tastes: "sweet,sour",
     glass: "Coupe",
     method: "shaken",
     ice: "none",
@@ -124,6 +130,7 @@ export const STARTER_RECIPES: StarterRecipe[] = [
   },
   {
     name: "Old Fashioned",
+    tastes: "boozy,sweet",
     glass: "Rocks",
     method: "stirred",
     ice: "large cube",
@@ -146,6 +153,7 @@ export const STARTER_RECIPES: StarterRecipe[] = [
   },
   {
     name: "Manhattan",
+    tastes: "boozy,sweet",
     glass: "Nick & Nora",
     method: "stirred",
     ice: "none",
@@ -168,6 +176,7 @@ export const STARTER_RECIPES: StarterRecipe[] = [
   },
   {
     name: "Daiquiri",
+    tastes: "sour,sweet",
     glass: "Coupe",
     method: "shaken",
     ice: "none",
@@ -190,6 +199,7 @@ export const STARTER_RECIPES: StarterRecipe[] = [
   },
   {
     name: "Whiskey Sour",
+    tastes: "sour,creamy",
     glass: "Rocks",
     method: "shaken",
     ice: "cubes",
@@ -213,6 +223,7 @@ export const STARTER_RECIPES: StarterRecipe[] = [
   },
   {
     name: "Moscow Mule",
+    tastes: "bubbly,sour",
     glass: "Copper mug",
     method: "built",
     ice: "crushed",
@@ -235,6 +246,7 @@ export const STARTER_RECIPES: StarterRecipe[] = [
   },
   {
     name: "Mojito",
+    tastes: "herbal,sour,bubbly",
     glass: "Highball",
     method: "muddled",
     ice: "crushed",
@@ -259,6 +271,7 @@ export const STARTER_RECIPES: StarterRecipe[] = [
   },
   {
     name: "Cosmopolitan",
+    tastes: "fruity,sour",
     glass: "Martini",
     method: "shaken",
     ice: "none",
@@ -282,6 +295,7 @@ export const STARTER_RECIPES: StarterRecipe[] = [
   },
   {
     name: "Aperol Spritz",
+    tastes: "bubbly,bitter,fruity",
     glass: "Wine",
     method: "built",
     ice: "cubes",
@@ -304,6 +318,7 @@ export const STARTER_RECIPES: StarterRecipe[] = [
   },
   {
     name: "Espresso Martini",
+    tastes: "creamy,sweet",
     glass: "Coupe",
     method: "shaken",
     ice: "none",
@@ -327,6 +342,7 @@ export const STARTER_RECIPES: StarterRecipe[] = [
   },
   {
     name: "French 75",
+    tastes: "bubbly,sour",
     glass: "Flute",
     method: "shaken",
     ice: "none",
@@ -350,6 +366,7 @@ export const STARTER_RECIPES: StarterRecipe[] = [
   },
   {
     name: "Mai Tai",
+    tastes: "fruity,sweet,boozy",
     glass: "Rocks",
     method: "shaken",
     ice: "crushed",

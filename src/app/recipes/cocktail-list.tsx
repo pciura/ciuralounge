@@ -4,14 +4,17 @@ import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 import { Icon } from "@/components/icons";
 import { DrinkList, DrinkRow } from "@/components/drink-row";
+import { TasteChip } from "@/components/tastes";
+import { TASTES, type TasteKey } from "@/lib/tastes";
 import type { RecipeSummary } from "@/server/recipes";
 
 /** All our cocktails, with a search box and a Favorites filter. */
 export function CocktailList({ recipes }: { recipes: RecipeSummary[] }) {
   const [query, setQuery] = useState("");
   const [favs, setFavs] = useState(false);
+  const [taste, setTaste] = useState<TasteKey | null>(null);
   const q = useDeferredValue(query.trim().toLowerCase());
-  const shown = recipes.filter((r) => (!favs || r.favorite) && (!q || q.split(/\s+/).every((w) => r.search.includes(w))));
+  const shown = recipes.filter((r) => (!favs || r.favorite) && (!taste || r.tastes.includes(taste)) && (!q || q.split(/\s+/).every((w) => r.search.includes(w))));
   const favCount = recipes.filter((r) => r.favorite).length;
 
   return (
@@ -48,6 +51,14 @@ export function CocktailList({ recipes }: { recipes: RecipeSummary[] }) {
         </button>
       </div>
 
+      <div className="-mx-5 flex gap-1.5 overflow-x-auto px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filter by taste">
+        {TASTES.filter((t) => recipes.some((r) => r.tastes.includes(t.key))).map((t) => (
+          <button key={t.key} type="button" aria-pressed={taste === t.key} onClick={() => setTaste(taste === t.key ? null : t.key)} className="flex-none">
+            <TasteChip taste={t.key} active={taste === t.key} />
+          </button>
+        ))}
+      </div>
+
       {shown.length ? (
         <DrinkList>
           {shown.map((r) => (
@@ -60,6 +71,7 @@ export function CocktailList({ recipes }: { recipes: RecipeSummary[] }) {
               favorite={r.favorite}
               sub={r.lineup}
               strength={r.strength.label}
+                tastes={r.tastes}
             />
           ))}
         </DrinkList>

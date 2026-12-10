@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { glassIcon, Icon } from "./icons";
 import { StrengthBadge } from "./strength-badge";
+import { TasteDots } from "./tastes";
+import type { TasteKey } from "@/lib/tastes";
 import { photoSrc } from "@/lib/photo-upload";
 
 /** One drink in a list: glass icon or photo, name, a short line under it, and its strength. */
@@ -13,6 +15,7 @@ export function DrinkRow({
   sub,
   subTone = "muted",
   strength,
+  tastes = [],
 }: {
   href: string;
   name: string;
@@ -22,6 +25,7 @@ export function DrinkRow({
   sub: string;
   subTone?: "muted" | "gold";
   strength: "Light" | "Medium" | "Strong";
+  tastes?: TasteKey[];
 }) {
   return (
     <li className="border-b border-lounge-line last:border-b-0">
@@ -45,7 +49,10 @@ export function DrinkRow({
           </span>
           <span className={`truncate text-[13px] ${subTone === "gold" ? "text-lounge-gold" : "text-lounge-muted"}`}>{sub}</span>
         </span>
-        <StrengthBadge label={strength} />
+        <span className="flex flex-none flex-col items-center gap-1.5">
+          <StrengthBadge label={strength} />
+          {tastes.length ? <TasteDots tastes={tastes} /> : null}
+        </span>
       </Link>
     </li>
   );

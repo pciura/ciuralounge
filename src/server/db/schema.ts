@@ -88,6 +88,8 @@ export const recipes = sqliteTable("recipes", {
   about: text("about"),
   family: text("family"),
   tags: text("tags"),
+  /** Taste notes, comma-separated keys from src/lib/tastes.ts (e.g. "sour,fruity"). */
+  tastes: text("tastes"),
   /** One photo per drink: the stored file's base name (sizes are derived). */
   photo: text("photo"),
   favorite: integer("favorite", { mode: "boolean" }).notNull().default(false),

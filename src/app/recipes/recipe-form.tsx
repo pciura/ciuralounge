@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useId, useState, useTransition } from "react";
 import { glassIcon, Icon, type IconName } from "@/components/icons";
+import { TASTES, type TasteKey } from "@/lib/tastes";
+import { TasteChip } from "@/components/tastes";
 import { amountInput, ICE_ICON, METHOD_LABEL, parseAmount, type Method, type Unit } from "@/lib/drink";
 import { CATEGORIES, field } from "../bar/add-bottle";
 
@@ -23,6 +25,7 @@ export type RecipeFormValue = {
   rimNote: string | null;
   garnish: string | null;
   family: string | null;
+  tastes: TasteKey[];
   steps: string[];
   about: string | null;
   notes: string | null;
@@ -71,6 +74,7 @@ export function RecipeForm({ value, glasses, bar }: { value: RecipeFormValue; gl
   const [rimNote, setRimNote] = useState(value.rimNote ?? "");
   const [garnish, setGarnish] = useState(value.garnish ?? "");
   const [family, setFamily] = useState(value.family ?? "");
+  const [tastes, setTastes] = useState<TasteKey[]>(value.tastes);
   const [steps, setSteps] = useState(value.steps.join("\n"));
   const [about, setAbout] = useState(value.about ?? "");
   const [notes, setNotes] = useState(value.notes ?? "");
@@ -128,6 +132,7 @@ export function RecipeForm({ value, glasses, bar }: { value: RecipeFormValue; gl
         rimNote,
         garnish,
         family,
+        tastes,
         steps: steps.split("\n"),
         about,
         notes,
@@ -184,6 +189,26 @@ export function RecipeForm({ value, glasses, bar }: { value: RecipeFormValue; gl
           <input value={rimNote} onChange={(e) => setRimNote(e.target.value)} maxLength={40} placeholder={rim === "other" ? "What goes on the rim" : "Rim note, e.g. half rim"} aria-label="Rim note" className={field} />
         ) : null}
         <input value={garnish} onChange={(e) => setGarnish(e.target.value)} maxLength={60} placeholder="Garnish, e.g. orange peel" aria-label="Garnish" className={field} />
+      </Card>
+
+      <Card title="Taste">
+        <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Taste">
+          {TASTES.map((t) => {
+            const on = tastes.includes(t.key);
+            return (
+              <button
+                key={t.key}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setTastes(on ? tastes.filter((x) => x !== t.key) : [...tastes, t.key])}
+                className="flex min-w-0 justify-center [&>span]:w-full [&>span]:justify-center"
+              >
+                <TasteChip taste={t.key} active={on} tight />
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-[13px] text-lounge-muted">Pick one to three.</p>
       </Card>
 
       <Card title="Ingredients">

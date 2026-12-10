@@ -43,6 +43,20 @@
       "when": 1796863944516,
       "tag": "0005_recipe_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796869787583,
+      "tag": "0006_recipe_tastes",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796869788190,
+      "tag": "0007_recipe_tastes_fill",
+      "breakpoints": true
     }
   ]
 }

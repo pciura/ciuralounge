@@ -58,6 +58,7 @@ function seedRecipes(db: Db): void {
         about: r.about,
         family: r.family,
         tags: r.tags,
+        tastes: r.tastes,
       })
       .returning({ id: recipes.id })
       .get().id;

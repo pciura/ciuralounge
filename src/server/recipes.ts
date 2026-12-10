@@ -2,6 +2,7 @@ import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { getDb, type Db } from "./db";
 import { glasses, ICE, INGREDIENT_CATEGORIES, ingredients, METHODS, recipeIngredients, recipes, RIMS, UNITS } from "./db/schema";
 import { drinkStrength, type Method, type Strength, type Unit } from "@/lib/drink";
+import { parseTastes, type TasteKey } from "@/lib/tastes";
 
 const db = (d?: Db) => d ?? getDb().db;
 
@@ -26,6 +27,7 @@ export type RecipeSummary = {
   id: number;
   name: string;
   family: string | null;
+  tastes: TasteKey[];
   glassIcon: string | null;
   photo: string | null;
   favorite: boolean;
@@ -51,6 +53,7 @@ export type Recipe = {
   about: string | null;
   family: string | null;
   tags: string | null;
+  tastes: TasteKey[];
   photo: string | null;
   favorite: boolean;
   glass: { name: string; icon: string; owned: boolean; photo: string | null } | null;
@@ -97,6 +100,7 @@ export function listRecipes(d?: Db): RecipeSummary[] {
       method: recipes.method,
       family: recipes.family,
       tags: recipes.tags,
+      tastes: recipes.tastes,
       photo: recipes.photo,
       favorite: recipes.favorite,
       glassIcon: glasses.icon,
@@ -111,6 +115,7 @@ export function listRecipes(d?: Db): RecipeSummary[] {
         id: r.id,
         name: r.name,
         family: r.family,
+        tastes: parseTastes(r.tastes),
         glassIcon: r.glassIcon,
         photo: r.photo,
         favorite: r.favorite,
@@ -121,7 +126,7 @@ export function listRecipes(d?: Db): RecipeSummary[] {
           .map((l) => l.name)
           .join(" · "),
         missing: ls.filter((l) => !l.optional && !l.inStock).length,
-        search: [r.name, r.family, r.tags, ...ls.map((l) => l.name)].join(" ").toLowerCase(),
+        search: [r.name, r.family, r.tags, r.tastes, ...ls.map((l) => l.name)].join(" ").toLowerCase(),
       };
     });
 }
@@ -150,6 +155,7 @@ export function getRecipe(id: number, d?: Db): Recipe | null {
     about: r.about,
     family: r.family,
     tags: r.tags,
+    tastes: parseTastes(r.tastes),
     photo: r.photo,
     favorite: r.favorite,
     glass,
@@ -208,6 +214,7 @@ export type RecipeInput = {
   rimNote: string | null;
   garnish: string | null;
   family: string | null;
+  tastes: TasteKey[];
   steps: string[];
   about: string | null;
   notes: string | null;
@@ -264,6 +271,7 @@ export function cleanRecipe(raw: unknown): { ok: true; recipe: RecipeInput; line
       rimNote: text(r.rimNote, 40),
       garnish: text(r.garnish, 60),
       family: text(r.family, 30),
+      tastes: parseTastes(Array.isArray(r.tastes) ? r.tastes.join(",") : typeof r.tastes === "string" ? r.tastes : ""),
       steps: (Array.isArray(r.steps) ? r.steps : [])
         .map((st) => text(st, 300))
         .filter((st): st is string => Boolean(st))
@@ -304,6 +312,7 @@ export function saveRecipe(
     rimNote: recipe.rim === "none" ? null : recipe.rimNote,
     garnish: recipe.garnish,
     family: recipe.family,
+    tastes: recipe.tastes.length ? recipe.tastes.join(",") : null,
     instructions: recipe.steps.join("\n"),
     about: recipe.about,
     notes: recipe.notes,
@@ -368,6 +377,7 @@ export function recipeForEdit(id: number, d?: Db) {
     rimNote: r.rimNote,
     garnish: r.garnish,
     family: r.family,
+    tastes: r.tastes,
     steps: r.steps,
     about: r.about,
     notes: r.notes,

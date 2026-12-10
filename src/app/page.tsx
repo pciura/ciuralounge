@@ -36,7 +36,8 @@ export default function MakeNowPage() {
         <Section title="Ready now" count={ready.length}>
           <DrinkList>
             {ready.map(({ recipe: r }) => (
-              <DrinkRow key={r.id} href={`/recipes/${r.id}`} name={r.name} glass={r.glassIcon} photo={r.photo} favorite={r.favorite} sub={r.lineup} strength={r.strength.label} />
+              <DrinkRow key={r.id} href={`/recipes/${r.id}`} name={r.name} glass={r.glassIcon} photo={r.photo} favorite={r.favorite} sub={r.lineup} strength={r.strength.label}
+                tastes={r.tastes} />
             ))}
           </DrinkList>
         </Section>
@@ -56,6 +57,7 @@ export default function MakeNowPage() {
                 sub={reason}
                 subTone="gold"
                 strength={a.recipe.strength.label}
+            tastes={a.recipe.tastes}
               />
             ))}
           </DrinkList>
@@ -76,6 +78,7 @@ export default function MakeNowPage() {
                 sub={`With ${swaps.map((s) => s.toName).join(" + ")}`}
                 subTone="gold"
                 strength={r.strength.label}
+                tastes={r.tastes}
               />
             ))}
           </DrinkList>
@@ -103,6 +106,7 @@ export default function MakeNowPage() {
                     favorite={r.favorite}
                     sub={r.lineup}
                     strength={r.strength.label}
+                tastes={r.tastes}
                   />
                 ))}
               </DrinkList>

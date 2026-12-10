@@ -10,6 +10,7 @@ import { availability, parseSwapParam, swapParam, swapTable } from "@/server/mak
 import { currentPerson } from "@/server/people";
 import { averages, tastingLog } from "@/server/tastings";
 import { DrinkList, DrinkRow } from "@/components/drink-row";
+import { TasteChip } from "@/components/tastes";
 import { similarTo } from "@/server/suggest";
 import { DrinkHero } from "./drink-hero";
 import { TastingLog } from "./tasting-log";
@@ -81,6 +82,13 @@ export default async function RecipePage({ params, searchParams }: Props) {
             about {Math.round(r.strength.abv)}% ABV · {standardDrinksText(r.strength.standardDrinks)}
           </p>
         </div>
+        {r.tastes.length ? (
+          <div className="flex gap-1.5 pt-1" aria-label="Tastes">
+            {r.tastes.map((t) => (
+              <TasteChip key={t} taste={t} small />
+            ))}
+          </div>
+        ) : null}
       </div>
 
       <ul className="grid grid-cols-4 overflow-hidden rounded-[14px] border border-lounge-line bg-lounge-surface" aria-label="How it's served">
@@ -176,6 +184,7 @@ function AlsoLike({ recipeId }: { recipeId: number }) {
             sub={reason}
             subTone={a.status === "ready" || a.status === "swap" ? "gold" : "muted"}
             strength={a.recipe.strength.label}
+            tastes={a.recipe.tastes}
           />
         ))}
       </DrinkList>

@@ -31,6 +31,7 @@ export default function NewRecipePage() {
           rimNote: null,
           garnish: null,
           family: null,
+          tastes: [],
           steps: [],
           about: null,
           notes: null,

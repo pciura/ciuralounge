@@ -204,3 +204,19 @@ describe("adding and editing recipes", () => {
     expect(deleteRecipe(id, db).found).toBe(false);
   });
 });
+
+describe("tastes", () => {
+  it("gives every classic its taste notes and keeps edits", async () => {
+    const { parseTastes } = await import("@/lib/tastes");
+    expect(parseTastes("Fruity, sour, nonsense")).toEqual(["sour", "fruity"]);
+    const list = listRecipes(db);
+    expect(list.every((r) => r.tastes.length > 0)).toBe(true);
+    const negroni = list.find((r) => r.name === "Negroni")!;
+    expect(negroni.tastes).toEqual(["bitter", "boozy"]);
+    const edit = recipeForEdit(negroni.id, db)!;
+    const c = cleanRecipe({ ...edit, tastes: ["herbal", "bitter"] });
+    if (!c.ok) throw new Error(c.error);
+    saveRecipe(negroni.id, c.recipe, c.lines, null, db);
+    expect(getRecipe(negroni.id, db)!.tastes).toEqual(["bitter", "herbal"]);
+  });
+});
