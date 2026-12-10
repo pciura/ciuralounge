@@ -1,8 +1,9 @@
 import { sql } from "drizzle-orm";
 import type { Db } from "./index";
-import { glasses, ingredients, prepItems, preps, recipeIngredients, recipes, substitutes, users } from "./schema";
+import { glasses, ingredients, prepItems, preps, recipeIngredients, recipes, settings, substitutes, users } from "./schema";
+import { STARTER_MOCKTAILS } from "./mocktail-data";
 import { STARTER_PREPS } from "./prep-data";
-import { STARTER_RECIPES } from "./recipe-data";
+import { STARTER_RECIPES, type StarterRecipe } from "./recipe-data";
 import { STARTER_SWAPS } from "./swap-data";
 import { STARTER_GLASSES, STARTER_INGREDIENTS } from "./seed-data";
 
@@ -17,7 +18,8 @@ export function seedIfEmpty(db: Db): void {
     if (count(ingredients) === 0) tx.insert(ingredients).values(STARTER_INGREDIENTS).run();
     if (count(glasses) === 0) tx.insert(glasses).values(STARTER_GLASSES).run();
     if (count(preps) === 0) seedPreps(tx as unknown as Db);
-    if (count(recipes) === 0) seedRecipes(tx as unknown as Db);
+    if (count(recipes) === 0) seedRecipes(tx as unknown as Db, STARTER_RECIPES);
+    seedMocktailsOnce(tx as unknown as Db);
     if (count(substitutes) === 0) seedSwaps(tx as unknown as Db);
     if (count(users) === 0)
       tx.insert(users)
@@ -39,11 +41,24 @@ function ingredientIds(db: Db): Map<string, number> {
   );
 }
 
-/** The starter classics. Ingredients are matched by name; any we don't have yet are added out of stock. */
-function seedRecipes(db: Db): void {
+/**
+ * The starter mocktails arrived after the first install, so they're added once
+ * (remembered in settings), skipping any name we already have. Deleting one later
+ * never brings it back.
+ */
+function seedMocktailsOnce(db: Db): void {
+  const done = db.select().from(settings).where(sql`${settings.key} = 'mocktails_seeded'`).get();
+  if (done) return;
+  const have = new Set(db.select({ name: recipes.name }).from(recipes).all().map((r) => r.name.toLowerCase()));
+  seedRecipes(db, STARTER_MOCKTAILS.filter((r) => !have.has(r.name.toLowerCase())));
+  db.insert(settings).values({ key: "mocktails_seeded", value: new Date().toISOString() }).run();
+}
+
+/** Starter recipes. Ingredients are matched by name; any we don't have yet are added out of stock. */
+function seedRecipes(db: Db, list: StarterRecipe[]): void {
   const existing = ingredientIds(db);
   const glassIds = new Map(db.select({ id: glasses.id, name: glasses.name }).from(glasses).all().map((g) => [g.name.toLowerCase(), g.id]));
-  for (const r of STARTER_RECIPES) {
+  for (const r of list) {
     const recipeId = db
       .insert(recipes)
       .values({
@@ -69,7 +84,7 @@ function seedRecipes(db: Db): void {
           if (ingredientId === undefined) {
             ingredientId = db
               .insert(ingredients)
-              .values({ name: it.name, category: "other", abv: 0 })
+              .values({ name: it.name, category: it.category ?? "other", abv: 0 })
               .returning({ id: ingredients.id })
               .get().id;
             existing.set(it.name.toLowerCase(), ingredientId);

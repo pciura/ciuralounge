@@ -60,6 +60,11 @@
 - JSON export: /api/export ("Our data" on the /who page), versioned (src/server/export.ts); leaves out the calendar link.
 - Nightly backups (src/server/backup.ts, started from src/instrumentation.ts): after 3 am household time, SQLite backup API copy + new photos to /data/backups and BACKUP_DIR=/backups (BACKUP_PATH host folder or ciuralounge_backups volume), 14 nights kept; status in settings (backup_at/bytes/error); Back up now; banner on Make now if failed or >2.5 days old. Restore steps in DEPLOY.md.
 
+## Done (mocktails, Paul 2026-12-10)
+- Recipes has a Mocktails tab (Cocktails · Mocktails · Syrups). A drink is a mocktail when no line, optional ones included, has alcohol or is a spirit/liqueur/wine/bitters (`isMocktail` in `src/lib/drink.ts`); its badge says "Mocktail" in mint.
+- 10 starter mocktails for Paul's kids in `src/server/db/mocktail-data.ts`, added once to existing databases (settings key `mocktails_seeded`); new ingredients go in out of stock.
+- Mocktails only suggest mocktails and vice versa; home shows a separate "Mocktails ready" section at the end.
+
 ## Next
 - Taste dots (Paul 2026-12-10): sweet/sour/bitter/... colored dots on lists and chips on the card, filters; mockup first.
 - Step 8: Paul's favorite recipes.

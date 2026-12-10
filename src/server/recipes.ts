@@ -1,7 +1,7 @@
 import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { getDb, type Db } from "./db";
 import { glasses, ICE, INGREDIENT_CATEGORIES, ingredients, METHODS, recipeIngredients, recipes, RIMS, UNITS } from "./db/schema";
-import { drinkStrength, type Method, type Strength, type Unit } from "@/lib/drink";
+import { drinkStrength, isMocktail, type Method, type Strength, type Unit } from "@/lib/drink";
 import { parseTastes, type TasteKey } from "@/lib/tastes";
 
 const db = (d?: Db) => d ?? getDb().db;
@@ -32,6 +32,8 @@ export type RecipeSummary = {
   photo: string | null;
   favorite: boolean;
   strength: Strength;
+  /** Alcohol-free (see isMocktail): shown under Mocktails, not Cocktails. */
+  mocktail: boolean;
   /** The first two ingredient names, for the list. */
   lineup: string;
   /** Required ingredients we don't have. */
@@ -59,6 +61,7 @@ export type Recipe = {
   glass: { name: string; icon: string; owned: boolean; photo: string | null } | null;
   lines: RecipeLine[];
   strength: Strength;
+  mocktail: boolean;
 };
 
 function linesByRecipe(d?: Db): Map<number, RecipeLine[]> {
@@ -120,6 +123,7 @@ export function listRecipes(d?: Db): RecipeSummary[] {
         photo: r.photo,
         favorite: r.favorite,
         strength: drinkStrength(ls, r.method),
+        mocktail: isMocktail(ls),
         lineup: ls
           .filter((l) => !l.optional && l.category !== "garnish")
           .slice(0, 2)
@@ -161,6 +165,7 @@ export function getRecipe(id: number, d?: Db): Recipe | null {
     glass,
     lines,
     strength: drinkStrength(lines, r.method),
+    mocktail: isMocktail(lines),
   };
 }
 

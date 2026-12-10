@@ -9,11 +9,14 @@ import { becauseYouLiked } from "@/server/suggest";
 export const dynamic = "force-dynamic";
 
 export default function MakeNowPage() {
-  const all = availability();
+  const everything = availability();
+  // Mocktails get their own section at the end, so the cocktail lists stay grown-up.
+  const all = everything.filter((a) => !a.recipe.mocktail);
+  const mocktails = everything.filter((a) => a.recipe.mocktail && (a.status === "ready" || a.status === "swap"));
   const ready = all.filter((a) => a.status === "ready");
   const withSwap = all.filter((a) => a.status === "swap");
   const away = oneBottleAway(all).slice(0, 6);
-  const liked = becauseYouLiked();
+  const liked = becauseYouLiked().filter((s) => !s.a.recipe.mocktail);
 
   return (
     <div className="flex flex-col gap-5">
@@ -112,6 +115,27 @@ export default function MakeNowPage() {
               </DrinkList>
             </div>
           ))}
+        </Section>
+      ) : null}
+
+      {mocktails.length ? (
+        <Section title="Mocktails ready" count={mocktails.length}>
+          <DrinkList>
+            {mocktails.map(({ recipe: r, swaps }) => (
+              <DrinkRow
+                key={r.id}
+                href={`/recipes/${r.id}${swaps.length ? `?swap=${swapParam(swaps)}` : ""}`}
+                name={r.name}
+                glass={r.glassIcon}
+                photo={r.photo}
+                favorite={r.favorite}
+                sub={swaps.length ? `With ${swaps.map((s) => s.toName).join(" + ")}` : r.lineup}
+                subTone={swaps.length ? "gold" : "muted"}
+                strength={r.strength.label}
+                tastes={r.tastes}
+              />
+            ))}
+          </DrinkList>
         </Section>
       ) : null}
     </div>

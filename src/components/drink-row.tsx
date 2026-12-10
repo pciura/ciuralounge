@@ -4,6 +4,7 @@ import { StrengthBadge } from "./strength-badge";
 import { TasteDots } from "./tastes";
 import type { TasteKey } from "@/lib/tastes";
 import { photoSrc } from "@/lib/photo-upload";
+import type { StrengthLabel } from "@/lib/drink";
 
 /** One drink in a list: glass icon or photo, name, a short line under it, and its strength. */
 export function DrinkRow({
@@ -24,7 +25,7 @@ export function DrinkRow({
   favorite: boolean;
   sub: string;
   subTone?: "muted" | "gold";
-  strength: "Light" | "Medium" | "Strong";
+  strength: StrengthLabel;
   tastes?: TasteKey[];
 }) {
   return (

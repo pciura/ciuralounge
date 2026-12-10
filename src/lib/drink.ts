@@ -93,16 +93,29 @@ const DILUTION: Record<Method, number> = {
 /** A US standard drink is 14 g of alcohol. */
 const ML_ETHANOL_PER_STANDARD_DRINK = 14 / 0.789;
 
-export type Strength = { abv: number; standardDrinks: number; label: "Light" | "Medium" | "Strong" };
+export type StrengthLabel = "Light" | "Medium" | "Strong" | "Mocktail";
+export type Strength = { abv: number; standardDrinks: number; label: StrengthLabel };
+
+/** Kinds of ingredient that always mean alcohol, whatever ABV was typed in. */
+const ALCOHOLIC = new Set(["spirit", "liqueur", "wine", "bitters"]);
+
+/**
+ * Alcohol-free: no line has any alcohol, optional lines and garnishes included
+ * (so a few dashes of bitters, even optional, keep it out of the kids' list).
+ */
+export function isMocktail(lines: { abv: number; category?: string }[]): boolean {
+  return lines.length > 0 && lines.every((l) => l.abv <= 0 && !ALCOHOLIC.has(l.category ?? ""));
+}
 
 /**
  * Strength of one drink as served: alcohol from each ingredient's ABV and amount,
  * spread over the drink plus the water from mixing. Optional lines are left out.
  */
 export function drinkStrength(
-  lines: { amount: number | null; unit: Unit; abv: number; optional?: boolean }[],
+  lines: { amount: number | null; unit: Unit; abv: number; optional?: boolean; category?: string }[],
   method: Method,
 ): Strength {
+  if (isMocktail(lines)) return { abv: 0, standardDrinks: 0, label: "Mocktail" };
   let volume = 0;
   let alcohol = 0;
   for (const l of lines) {
@@ -113,7 +126,7 @@ export function drinkStrength(
   }
   const served = volume * (1 + DILUTION[method]);
   const abv = served > 0 ? (alcohol / served) * 100 : 0;
-  const label = abv >= 20 ? "Strong" : abv >= 12 ? "Medium" : "Light";
+  const label: StrengthLabel = abv >= 20 ? "Strong" : abv >= 12 ? "Medium" : "Light";
   return { abv, standardDrinks: alcohol / ML_ETHANOL_PER_STANDARD_DRINK, label };
 }
 

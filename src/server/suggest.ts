@@ -38,7 +38,7 @@ export type Suggestion = { a: Availability; reason: string };
 
 const canMake = (a: Availability) => a.status === "ready" || a.status === "swap";
 
-/** "You might also like": similar drinks, ones we can make tonight first. */
+/** "You might also like": similar drinks of the same kind (cocktail or mocktail), ones we can make tonight first. */
 export function similarTo(recipeId: number, limit = 4, d?: Db): Suggestion[] {
   const all = availability(d);
   const prof = profiles(d);
@@ -47,9 +47,11 @@ export function similarTo(recipeId: number, limit = 4, d?: Db): Suggestion[] {
     if (p) p.family = a.recipe.family;
   }
   const me = prof.get(recipeId);
-  if (!me) return [];
+  const mine = all.find((a) => a.recipe.id === recipeId);
+  if (!me || !mine) return [];
+  // Mocktails only suggest mocktails, and cocktails only cocktails.
   return all
-    .filter((a) => a.recipe.id !== recipeId)
+    .filter((a) => a.recipe.id !== recipeId && a.recipe.mocktail === mine.recipe.mocktail)
     .map((a) => ({ a, s: score(me, prof.get(a.recipe.id) ?? { family: null, base: new Set(), all: new Set() }) }))
     .filter((x) => x.s >= 2)
     .sort((x, y) => Number(canMake(y.a)) - Number(canMake(x.a)) || y.s - x.s || x.a.recipe.name.localeCompare(y.a.recipe.name))

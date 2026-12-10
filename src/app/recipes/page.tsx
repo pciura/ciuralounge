@@ -14,7 +14,9 @@ export const metadata: Metadata = { title: "Recipes · The Ciura's Cocktail Loun
 export const dynamic = "force-dynamic";
 
 export default async function RecipesPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
-  const showPrep = (await searchParams).view === "prep";
+  const view = (await searchParams).view;
+  const showPrep = view === "prep";
+  const showMocktails = view === "mocktails";
   const h = await headers();
   const origin = process.env.APP_URL || `${h.get("x-forwarded-proto") ?? "http"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
   return (
@@ -24,8 +26,9 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
       <Segmented
         label="Recipe sections"
         items={[
-          { href: "/recipes", text: "Cocktails", active: !showPrep },
-          { href: "/recipes?view=prep", text: "Syrups & juices", active: showPrep },
+          { href: "/recipes", text: "Cocktails", active: !showPrep && !showMocktails },
+          { href: "/recipes?view=mocktails", text: "Mocktails", active: showMocktails },
+          { href: "/recipes?view=prep", text: "Syrups", active: showPrep },
         ]}
       />
       {showPrep ? (
@@ -37,8 +40,15 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
           <PrepList preps={listPreps()} today={today()} />
           <CalendarCard url={`${origin.replace(/\/$/, "")}/calendar/${calendarToken()}.ics`} />
         </>
+      ) : showMocktails ? (
+        <>
+          <p className="text-[15px] leading-relaxed text-balance text-lounge-muted">
+            No alcohol at all, not even a dash of bitters. Made for the kids, good for everyone.
+          </p>
+          <CocktailList recipes={listRecipes().filter((r) => r.mocktail)} kind="mocktail" />
+        </>
       ) : (
-        <CocktailList recipes={listRecipes()} />
+        <CocktailList recipes={listRecipes().filter((r) => !r.mocktail)} kind="cocktail" />
       )}
     </div>
   );

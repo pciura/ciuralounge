@@ -9,6 +9,8 @@
   --color-lounge-muted: #b8ab92;
   --color-lounge-gold: #d1ae68;
   --color-lounge-amber: #e0a458;
+  /* Alcohol-free drinks (the Mocktail badge). */
+  --color-lounge-mint: #8fc7a8;
 
   --font-display: "Cinzel", Georgia, serif;
   --font-sans: "Source Sans 3", system-ui, -apple-system, sans-serif;

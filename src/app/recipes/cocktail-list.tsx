@@ -8,8 +8,8 @@ import { TasteChip } from "@/components/tastes";
 import { TASTES, type TasteKey } from "@/lib/tastes";
 import type { RecipeSummary } from "@/server/recipes";
 
-/** All our cocktails, with a search box and a Favorites filter. */
-export function CocktailList({ recipes }: { recipes: RecipeSummary[] }) {
+/** All our cocktails (or mocktails), with a search box, a Favorites filter and taste filters. */
+export function CocktailList({ recipes, kind }: { recipes: RecipeSummary[]; kind: "cocktail" | "mocktail" }) {
   const [query, setQuery] = useState("");
   const [favs, setFavs] = useState(false);
   const [taste, setTaste] = useState<TasteKey | null>(null);
@@ -71,7 +71,7 @@ export function CocktailList({ recipes }: { recipes: RecipeSummary[] }) {
               favorite={r.favorite}
               sub={r.lineup}
               strength={r.strength.label}
-                tastes={r.tastes}
+              tastes={r.tastes}
             />
           ))}
         </DrinkList>
@@ -86,7 +86,7 @@ export function CocktailList({ recipes }: { recipes: RecipeSummary[] }) {
         className="flex h-12 items-center justify-center gap-1.5 rounded-full border border-dashed border-lounge-line text-[16px] font-semibold text-lounge-gold"
       >
         <Icon name="plus" size={18} />
-        Add a recipe
+        {kind === "mocktail" ? "Add a mocktail" : "Add a recipe"}
       </Link>
     </div>
   );

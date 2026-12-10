@@ -3,6 +3,11 @@ import { openDb, type Db } from "@/server/db";
 import { setInStock } from "@/server/bar";
 import { cleanRecipe, deleteRecipe, getRecipe, listRecipes, recipeForEdit, saveRecipe, setFavorite } from "@/server/recipes";
 import { STARTER_RECIPES } from "@/server/db/recipe-data";
+import { STARTER_MOCKTAILS } from "@/server/db/mocktail-data";
+import { recipes, settings } from "@/server/db/schema";
+import { eq } from "drizzle-orm";
+import { seedIfEmpty } from "@/server/db/seed";
+import { similarTo } from "@/server/suggest";
 import { ingredients } from "@/server/db/schema";
 import { amountInput, drinkStrength, formatMeasure, parseAmount, rimText, standardDrinksText } from "@/lib/drink";
 
@@ -13,7 +18,7 @@ beforeEach(() => {
 
 describe("starter classics", () => {
   it("seeds all 15, A to Z, each with a glass, steps and history", () => {
-    const list = listRecipes(db);
+    const list = listRecipes(db).filter((r) => !r.mocktail);
     expect(list).toHaveLength(15);
     expect(list.map((r) => r.name)).toEqual([...STARTER_RECIPES.map((r) => r.name)].sort());
     for (const s of list) {
@@ -170,7 +175,7 @@ describe("adding and editing recipes", () => {
     expect(r.rimNote).toBeNull();
     const amaro = r.lines.find((l) => l.name === "Amaro Nonino")!;
     expect([amaro.category, amaro.abv, amaro.inStock]).toEqual(["liqueur", 35, false]);
-    expect(listRecipes(db)).toHaveLength(16);
+    expect(listRecipes(db)).toHaveLength(26);
   });
 
   it("edits a classic in place and reorders its ingredients", () => {
@@ -218,5 +223,60 @@ describe("tastes", () => {
     if (!c.ok) throw new Error(c.error);
     saveRecipe(negroni.id, c.recipe, c.lines, null, db);
     expect(getRecipe(negroni.id, db)!.tastes).toEqual(["bitter", "herbal"]);
+  });
+});
+
+describe("mocktails", () => {
+  it("seeds the 10 starter mocktails, all alcohol-free", () => {
+    const list = listRecipes(db).filter((r) => r.mocktail);
+    expect(list.map((r) => r.name)).toEqual([...STARTER_MOCKTAILS.map((r) => r.name)].sort());
+    for (const s of list) {
+      expect(s.strength.label, s.name).toBe("Mocktail");
+      const r = getRecipe(s.id, db)!;
+      expect(r.glass, r.name).not.toBeNull();
+      expect(r.lines.every((l) => l.abv === 0), r.name).toBe(true);
+    }
+    // And none of the classics counts as one.
+    expect(listRecipes(db).filter((r) => !r.mocktail)).toHaveLength(STARTER_RECIPES.length);
+  });
+
+  it("are added once to an older database, never twice, and stay deleted", () => {
+    const before = listRecipes(db).length;
+    seedIfEmpty(db);
+    expect(listRecipes(db)).toHaveLength(before);
+    const shirley = listRecipes(db).find((r) => r.name === "Shirley Temple")!;
+    deleteRecipe(shirley.id, db);
+    seedIfEmpty(db);
+    expect(listRecipes(db).some((r) => r.name === "Shirley Temple")).toBe(false);
+    // An install from before mocktails existed: no flag yet, one of them already added by hand.
+    db.delete(settings).where(eq(settings.key, "mocktails_seeded")).run();
+    seedIfEmpty(db);
+    expect(listRecipes(db).filter((r) => r.name === "Shirley Temple")).toHaveLength(1);
+    expect(db.select().from(recipes).all().filter((r) => r.name === "Nojito")).toHaveLength(1);
+  });
+
+  it("only suggest other mocktails, and cocktails only suggest cocktails", () => {
+    const list = listRecipes(db);
+    const nojito = list.find((r) => r.name === "Nojito")!;
+    const mojito = list.find((r) => r.name === "Mojito")!;
+    const forNojito = similarTo(nojito.id, 10, db);
+    expect(forNojito.length).toBeGreaterThan(0);
+    expect(forNojito.every((s) => s.a.recipe.mocktail)).toBe(true);
+    expect(similarTo(mojito.id, 10, db).some((s) => s.a.recipe.mocktail)).toBe(false);
+  });
+
+  it("any drink with bitters, even optional, is not a mocktail", () => {
+    expect(drinkStrength([{ amount: 4, unit: "oz", abv: 0, category: "juice" }], "built").label).toBe("Mocktail");
+    expect(
+      drinkStrength(
+        [
+          { amount: 4, unit: "oz", abv: 0, category: "juice" },
+          { amount: 2, unit: "dash", abv: 44.7, category: "bitters", optional: true },
+        ],
+        "built",
+      ).label,
+    ).toBe("Light");
+    // A spirit typed in with no ABV still counts as alcohol.
+    expect(drinkStrength([{ amount: 2, unit: "oz", abv: 0, category: "spirit" }], "shaken").label).not.toBe("Mocktail");
   });
 });

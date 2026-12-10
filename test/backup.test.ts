@@ -26,7 +26,7 @@ describe("backups", () => {
     expect((await runBackup({ ...conn, date: "2026-12-09" })).ok).toBe(true);
     for (const place of [path.join(dir, "data", "backups"), path.join(dir, "nas")]) {
       const copy = new Database(path.join(place, "cocktails-2026-12-09.db"), { readonly: true });
-      expect(copy.prepare("select count(*) n from recipes").get()).toEqual({ n: 15 });
+      expect(copy.prepare("select count(*) n from recipes").get()).toEqual({ n: 25 });
       expect(copy.pragma("integrity_check", { simple: true })).toBe("ok");
       copy.close();
       expect(fs.existsSync(path.join(place, "photos", "d1-abcdef12-sq.webp"))).toBe(true);

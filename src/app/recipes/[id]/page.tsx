@@ -60,9 +60,9 @@ export default async function RecipePage({ params, searchParams }: Props) {
     <div className="flex flex-col gap-5">
       <Wordmark />
       <div className="-my-1 flex h-9 items-center justify-between">
-        <Link href="/recipes" className="flex h-9 items-center gap-1 text-[15px] text-lounge-muted">
+        <Link href={r.mocktail ? "/recipes?view=mocktails" : "/recipes"} className="flex h-9 items-center gap-1 text-[15px] text-lounge-muted">
           <Icon name="back" size={16} />
-          Cocktails
+          {r.mocktail ? "Mocktails" : "Cocktails"}
         </Link>
         <Link href={`/recipes/${r.id}/edit`} className="flex h-9 items-center px-1 text-[15px] font-semibold text-lounge-gold">
           Edit
@@ -79,7 +79,9 @@ export default async function RecipePage({ params, searchParams }: Props) {
         <div className="flex items-center gap-2.5">
           <StrengthBadge label={r.strength.label} />
           <p className="min-w-0 truncate text-[14px] text-lounge-muted">
-            about {Math.round(r.strength.abv)}% ABV · {standardDrinksText(r.strength.standardDrinks)}
+            {r.mocktail
+              ? "No alcohol · fine for the kids"
+              : `about ${Math.round(r.strength.abv)}% ABV · ${standardDrinksText(r.strength.standardDrinks)}`}
           </p>
         </div>
         {r.tastes.length ? (

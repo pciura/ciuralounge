@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { openDb } from "@/server/db";
 import { exportAll } from "@/server/export";
 import { calendarToken } from "@/server/prep";
+import { STARTER_RECIPES } from "@/server/db/recipe-data";
+import { STARTER_MOCKTAILS } from "@/server/db/mocktail-data";
 
 describe("database", () => {
   it("creates every table from the migrations", () => {
@@ -37,7 +39,7 @@ describe("export", () => {
     const { db } = openDb(":memory:");
     calendarToken(db);
     const out = exportAll(db);
-    expect(out.recipes.length).toBe(15);
+    expect(out.recipes.length).toBe(STARTER_RECIPES.length + STARTER_MOCKTAILS.length);
     expect(out.people.map((p) => p.name)).toEqual(["Paul", "Flendy"]);
     expect(out.swaps.length).toBeGreaterThan(20);
     expect(JSON.stringify(out.settings)).not.toContain("calendar_token");

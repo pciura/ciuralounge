@@ -1,4 +1,4 @@
-import type { ICE, METHODS, RIMS, UNITS } from "./schema";
+import type { ICE, INGREDIENT_CATEGORIES, METHODS, RIMS, UNITS } from "./schema";
 
 type Unit = (typeof UNITS)[number];
 
@@ -9,6 +9,8 @@ export type StarterItem = {
   unit: Unit;
   optional?: boolean;
   note?: string;
+  /** Bar category for an ingredient we have to create (default "other"). Always added with 0% ABV. */
+  category?: (typeof INGREDIENT_CATEGORIES)[number];
 };
 
 export type StarterRecipe = {

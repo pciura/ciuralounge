@@ -14,7 +14,7 @@ describe("bar", () => {
   it("starts with the starter bottles and glasses, all out of stock", () => {
     const all = listBar(db).flatMap((g) => g.items);
     // Plus the syrups the house recipes make that aren't in the starter list.
-    expect(all).toHaveLength(STARTER_INGREDIENTS.length + 4);
+    expect(all).toHaveLength(STARTER_INGREDIENTS.length + 4 + 8); // + 4 from preps, + 8 from the mocktails
     expect(all.every((i) => !i.inStock && !i.low)).toBe(true);
     expect(listGlasses(db)).toHaveLength(STARTER_GLASSES.length);
   });
