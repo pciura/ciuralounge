@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { deletePhoto } from "@/server/photos";
 import { markOut } from "@/server/bar";
+import { addSwap, removeSwap } from "@/server/makeable";
 import { currentPerson } from "@/server/people";
 import { deleteTasting, logTasting, rateTasting } from "@/server/tastings";
 import { clearMade, markMade, setBottleMl } from "@/server/prep";
@@ -97,5 +98,29 @@ export async function removeTasting(tastingId: number) {
   const id = Number(tastingId);
   if (!Number.isInteger(id) || id < 1) throw new Error("Bad id");
   deleteTasting(id);
+  revalidatePath("/", "layout");
+}
+
+const ingredientId = (v: unknown) => {
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < 1) throw new Error("Bad id");
+  return n;
+};
+
+/** Adds our own swap from the ingredient sheet on a recipe card. */
+export async function addSwapForm(input: { fromId: number; toId: number; note: string; bothWays: boolean }): Promise<{ error?: string }> {
+  const result = addSwap({
+    fromId: ingredientId(input.fromId),
+    toId: ingredientId(input.toId),
+    note: typeof input.note === "string" ? input.note : null,
+    bothWays: Boolean(input.bothWays),
+  });
+  if (!result.ok) return { error: result.error };
+  revalidatePath("/", "layout");
+  return {};
+}
+
+export async function removeSwapForm(fromId: number, toId: number) {
+  removeSwap(ingredientId(fromId), ingredientId(toId));
   revalidatePath("/", "layout");
 }

@@ -6,7 +6,7 @@ import { Ornament, Wordmark } from "@/components/page-header";
 import { StrengthBadge } from "@/components/strength-badge";
 import { ICE_ICON, ICE_LABEL, METHOD_LABEL, rimText, standardDrinksText } from "@/lib/drink";
 import { applySwaps, getRecipe } from "@/server/recipes";
-import { availability, parseSwapParam, swapParam, swapTable } from "@/server/makeable";
+import { availability, parseSwapParam, swapParam, swapPickList, swapTable } from "@/server/makeable";
 import { currentPerson } from "@/server/people";
 import { averages, tastingLog } from "@/server/tastings";
 import { DrinkList, DrinkRow } from "@/components/drink-row";
@@ -110,6 +110,7 @@ export default async function RecipePage({ params, searchParams }: Props) {
         method={r.method}
         pairs={pairs}
         elsewhere={elsewhere}
+        pickList={swapPickList()}
         lines={r.lines.map((l) => ({
           id: l.ingredientId,
           name: l.name,

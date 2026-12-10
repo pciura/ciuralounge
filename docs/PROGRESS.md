@@ -65,10 +65,13 @@
 - 10 starter mocktails for Paul's kids in `src/server/db/mocktail-data.ts`, added once to existing databases (settings key `mocktails_seeded`); new ingredients go in out of stock.
 - Mocktails only suggest mocktails and vice versa; home shows a separate "Mocktails ready" section at the end.
 
+## Done (own swaps, 2026-12-10)
+- On a recipe card, tap an ingredient: "Add a swap" (pick any bar ingredient, optional note, "Works both ways") and Edit → Remove (built-in or ours). Server: `addSwap`, `removeSwap`, `swapPickList` in `src/server/makeable.ts`. Swaps apply to every recipe.
+- Backups: Paul chose server + Synology NAS (BACKUP_PATH=/mnt/homehearth-backup/ciuralounge on linux01).
+
 ## Next
 - Taste dots (Paul 2026-12-10): sweet/sour/bitter/... colored dots on lists and chips on the card, filters; mockup first.
 - Step 8: Paul's favorite recipes.
-- Adding your own swap pairs (plan says "which you can add to"): not built yet.
 
 ## Open questions
 - A traced vector logo would be sharper than the photo cut-out.

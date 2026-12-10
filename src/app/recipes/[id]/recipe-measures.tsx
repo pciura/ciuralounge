@@ -7,7 +7,10 @@ import { Icon } from "@/components/icons";
 import { formatMeasure, type Method, type Unit } from "@/lib/drink";
 import { SERVINGS, useUnits } from "@/lib/use-units";
 import { Sheet } from "../../bar/add-by-photo";
-import { outOfThis } from "../actions";
+import { addSwapForm, outOfThis, removeSwapForm } from "../actions";
+import { CATEGORIES, field } from "../../bar/add-bottle";
+
+export type PickItem = { id: number; name: string; category: string; inStock: boolean };
 
 export type SwapChoice = { id: number; name: string; inStock: boolean; note: string | null };
 
@@ -37,9 +40,12 @@ export function RecipeMeasures({
   lines,
   pairs,
   elsewhere,
+  pickList,
   children,
 }: {
   id: number;
+  /** Every ingredient, for "Add a swap". */
+  pickList: PickItem[];
   method: Method;
   lines: MeasureLine[];
   /** Swaps in use on this card. */
@@ -158,7 +164,7 @@ export function RecipeMeasures({
         {servings > 1 ? `Make ${servings}` : "Make it"}
       </Link>
 
-      {open ? <LineSheet key={open.id} recipeId={id} line={open} pairs={pairs} elsewhere={elsewhere} onClose={() => setOpenId(null)} /> : null}
+      {open ? <LineSheet key={open.id} recipeId={id} line={open} pairs={pairs} elsewhere={elsewhere} pickList={pickList} onClose={() => setOpenId(null)} /> : null}
     </section>
   );
 }
@@ -168,14 +174,18 @@ function LineSheet({
   line: l,
   pairs,
   elsewhere,
+  pickList,
   onClose,
 }: {
   recipeId: number;
   line: MeasureLine;
   pairs: Pair[];
   elsewhere: ElseDrink[];
+  pickList: PickItem[];
   onClose: () => void;
 }) {
+  const [editing, setEditing] = useState(false);
+  const [adding, setAdding] = useState(false);
   const router = useRouter();
   const [pending, start] = useTransition();
   const [confirming, setConfirming] = useState(false);
@@ -237,7 +247,14 @@ function LineSheet({
       {failed ? <p role="alert" className="text-[14px] text-lounge-amber">That didn&apos;t save. Try again.</p> : null}
 
       <div className="flex flex-col gap-2">
-        <h3 className="eyebrow">Swaps</h3>
+        <div className="flex h-8 items-center justify-between">
+          <h3 className="eyebrow">Swaps</h3>
+          {l.swaps.some((s) => s.id !== l.id) ? (
+            <button type="button" onClick={() => setEditing(!editing)} className="flex h-8 items-center px-1 text-[15px] font-semibold text-lounge-gold">
+              {editing ? "Done" : "Edit"}
+            </button>
+          ) : null}
+        </div>
         {l.swaps.length ? (
           <ul className="overflow-hidden rounded-[14px] border border-lounge-line">
             {l.swaps.map((s) => {
@@ -246,9 +263,11 @@ function LineSheet({
                 <li key={s.id} className="flex min-h-[60px] items-center gap-3 border-b border-lounge-line py-2 pr-2 pl-3.5 last:border-b-0">
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-[16px] font-semibold text-lounge-text">{s.name}</span>
-                    <span className="truncate text-[13px] text-lounge-muted">{s.note ?? ""}</span>
+                    <span className="line-clamp-2 text-[13px] leading-snug text-lounge-muted">{s.note ?? ""}</span>
                   </span>
-                  {current ? (
+                  {editing && !current ? (
+                    <RemoveSwap fromId={originalId} toId={s.id} name={s.name} />
+                  ) : current ? (
                     <span className="flex h-9 w-[76px] flex-none items-center justify-center text-[14px] text-lounge-gold">In use</span>
                   ) : s.inStock ? (
                     <Link href={swapHref(s.id)} replace onClick={onClose} className="flex h-9 w-[76px] flex-none items-center justify-center rounded-full bg-lounge-gold text-[14px] font-bold text-lounge-bg">
@@ -262,7 +281,27 @@ function LineSheet({
             })}
           </ul>
         ) : (
-          <p className="text-[15px] text-lounge-muted">No built-in swaps for this one.</p>
+          <p className="text-[15px] text-lounge-muted">No swaps for this one yet.</p>
+        )}
+        {adding ? (
+          <AddSwap
+            fromId={originalId}
+            fromName={l.swappedFrom?.name ?? l.name}
+            choices={pickList.filter((p) => p.id !== originalId && !l.swaps.some((s) => s.id === p.id))}
+            onDone={() => setAdding(false)}
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setAdding(true);
+              setEditing(false);
+            }}
+            className="flex h-11 items-center justify-center gap-1.5 rounded-full border border-dashed border-lounge-line text-[15px] font-semibold text-lounge-gold"
+          >
+            <Icon name="plus" size={16} />
+            Add a swap
+          </button>
         )}
       </div>
 
@@ -287,5 +326,96 @@ function LineSheet({
         </div>
       ) : null}
     </Sheet>
+  );
+}
+
+/** Takes one swap off the list (for every recipe), after a second tap. */
+function RemoveSwap({ fromId, toId, name }: { fromId: number; toId: number; name: string }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [sure, setSure] = useState(false);
+  return (
+    <button
+      type="button"
+      disabled={pending}
+      aria-label={sure ? `Yes, remove ${name}` : `Remove ${name}`}
+      onClick={() =>
+        sure
+          ? start(async () => {
+              await removeSwapForm(fromId, toId);
+              router.refresh();
+            })
+          : setSure(true)
+      }
+      className={`flex h-9 w-[76px] flex-none items-center justify-center rounded-full text-[14px] font-bold disabled:opacity-60 ${
+        sure ? "bg-lounge-amber text-lounge-bg" : "border border-lounge-amber text-lounge-amber"
+      }`}
+    >
+      {pending ? "…" : sure ? "Sure?" : "Remove"}
+    </button>
+  );
+}
+
+/** "Out of X? Y works": pick the stand-in, an optional note, and whether it works both ways. */
+function AddSwap({ fromId, fromName, choices, onDone }: { fromId: number; fromName: string; choices: PickItem[]; onDone: () => void }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [toId, setToId] = useState("");
+  const [note, setNote] = useState("");
+  const [bothWays, setBothWays] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const save = () =>
+    start(async () => {
+      const res = await addSwapForm({ fromId, toId: Number(toId), note, bothWays }).catch(() => ({ error: "That didn't save. Try again." }));
+      if (res.error) return setError(res.error);
+      router.refresh();
+      onDone();
+    });
+  return (
+    <div className="flex flex-col gap-2.5 rounded-[14px] border border-lounge-line bg-lounge-bg p-3.5">
+      <p className="truncate text-[15px] text-lounge-text">Out of {fromName.toLowerCase()}? Use…</p>
+      <select value={toId} onChange={(e) => setToId(e.target.value)} aria-label="Stand-in ingredient" className={field}>
+        <option value="">Pick an ingredient</option>
+        {CATEGORIES.map(([cat, label]) => {
+          const items = choices.filter((c) => c.category === cat);
+          return items.length ? (
+            <optgroup key={cat} label={label}>
+              {items.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                  {c.inStock ? "" : " (not in bar)"}
+                </option>
+              ))}
+            </optgroup>
+          ) : null;
+        })}
+      </select>
+      <input
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        maxLength={120}
+        placeholder="How it changes the drink (optional)"
+        aria-label="Note"
+        autoComplete="off"
+        className={field}
+      />
+      <label className="flex min-h-11 items-center gap-3 text-[15px] text-lounge-text">
+        <input type="checkbox" checked={bothWays} onChange={(e) => setBothWays(e.target.checked)} className="size-5 flex-none accent-[var(--color-lounge-gold)]" />
+        Works both ways
+      </label>
+      {error ? (
+        <p role="alert" className="text-[14px] text-lounge-amber">
+          {error}
+        </p>
+      ) : null}
+      <div className="grid grid-cols-2 gap-2.5">
+        <button type="button" onClick={onDone} className="h-11 rounded-full border border-lounge-line text-[15px] font-semibold text-lounge-muted">
+          Cancel
+        </button>
+        <button type="button" disabled={!toId || pending} onClick={save} className="h-11 rounded-full bg-lounge-gold text-[15px] font-bold text-lounge-bg disabled:opacity-50">
+          {pending ? "Saving…" : "Save swap"}
+        </button>
+      </div>
+    </div>
   );
 }

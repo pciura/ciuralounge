@@ -1,4 +1,4 @@
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { getDb, type Db } from "./db";
 import { ingredients, recipeIngredients, substitutes } from "./db/schema";
 import { listRecipes, type RecipeSummary } from "./recipes";
@@ -100,3 +100,49 @@ export function parseSwapParam(param: string | undefined, d?: Db): { fromId: num
 }
 
 export const swapParam = (swaps: { fromId: number; toId: number }[]) => swaps.map((s) => `${s.fromId}-${s.toId}`).join(",");
+
+/**
+ * Our own swap: "out of X, Y works". Updates the note if the pair exists. With
+ * bothWays, also adds Y → X (keeping that pair's own note if it's already there).
+ */
+export function addSwap(
+  input: { fromId: number; toId: number; note?: string | null; bothWays?: boolean },
+  d?: Db,
+): { ok: true } | { ok: false; error: string } {
+  const { fromId, toId } = input;
+  if (fromId === toId) return { ok: false, error: "Pick a different ingredient." };
+  const found = db(d)
+    .select({ id: ingredients.id })
+    .from(ingredients)
+    .where(sql`${ingredients.id} in (${fromId}, ${toId})`)
+    .all();
+  if (found.length !== 2) return { ok: false, error: "That ingredient isn't in the bar list." };
+  const note = input.note?.trim().slice(0, 120) || null;
+  db(d).transaction((tx) => {
+    tx.insert(substitutes)
+      .values({ ingredientId: fromId, substituteId: toId, note })
+      .onConflictDoUpdate({ target: [substitutes.ingredientId, substitutes.substituteId], set: { note } })
+      .run();
+    if (input.bothWays) tx.insert(substitutes).values({ ingredientId: toId, substituteId: fromId, note: null }).onConflictDoNothing().run();
+  });
+  return { ok: true };
+}
+
+/** Removes one direction of a swap (built-in or our own). */
+export function removeSwap(fromId: number, toId: number, d?: Db): boolean {
+  return (
+    db(d)
+      .delete(substitutes)
+      .where(and(eq(substitutes.ingredientId, fromId), eq(substitutes.substituteId, toId)))
+      .run().changes > 0
+  );
+}
+
+/** Every ingredient, A to Z, for the "Add a swap" picker. */
+export function swapPickList(d?: Db): { id: number; name: string; category: string; inStock: boolean }[] {
+  return db(d)
+    .select({ id: ingredients.id, name: ingredients.name, category: ingredients.category, inStock: ingredients.inStock })
+    .from(ingredients)
+    .orderBy(asc(sql`lower(${ingredients.name})`))
+    .all();
+}

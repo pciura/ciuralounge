@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { openDb, type Db } from "@/server/db";
-import { addBottle, findIngredientByName, markOut, setInStock } from "@/server/bar";
+import { addBottle, addIngredient, findIngredientByName, markOut, setInStock } from "@/server/bar";
 import { applySwaps, getRecipe, listRecipes } from "@/server/recipes";
-import { availability, oneBottleAway, parseSwapParam, swapParam, swapTable } from "@/server/makeable";
+import { addSwap, availability, oneBottleAway, parseSwapParam, removeSwap, swapParam, swapPickList, swapTable } from "@/server/makeable";
 
 let db: Db;
 const id = (name: string) => findIngredientByName(name, db)!.id;
@@ -69,5 +69,31 @@ describe("what can we make", () => {
     addBottle(vodka, { brand: "Tito's", photo: "b1-abc" }, db);
     expect(markOut(vodka, db)).toEqual({ found: true, photos: ["b1-abc"] });
     expect(getRecipe(listRecipes(db).find((r) => r.name === "Moscow Mule")!.id, db)!.lines[0]).toMatchObject({ inStock: false, bottles: 0 });
+  });
+});
+
+describe("our own swaps", () => {
+  it("adds a swap both ways, updates its note, and removes one direction", () => {
+    const d = openDb(":memory:").db;
+    const ids = new Map(swapPickList(d).map((i) => [i.name, i.id]));
+    const tequila = ids.get("Blanco tequila")!;
+    const mezcal = addIngredient({ name: "Mezcal", category: "spirit", abv: 40 }, d);
+    expect(mezcal.ok).toBe(true);
+    const mez = swapPickList(d).find((i) => i.name === "Mezcal")!.id;
+    expect(addSwap({ fromId: tequila, toId: mez, note: "Smoky", bothWays: true }, d)).toEqual({ ok: true });
+    expect(swapTable(d).get(tequila)!.map((s) => s.name)).toContain("Mezcal");
+    expect(swapTable(d).get(mez)!.map((s) => s.name)).toEqual(["Blanco tequila"]);
+    addSwap({ fromId: tequila, toId: mez, note: "Smokier", bothWays: false }, d);
+    expect(swapTable(d).get(tequila)!.find((s) => s.name === "Mezcal")!.note).toBe("Smokier");
+    expect(removeSwap(mez, tequila, d)).toBe(true);
+    expect(swapTable(d).get(mez)).toBeUndefined();
+    expect(swapTable(d).get(tequila)!.some((s) => s.name === "Mezcal")).toBe(true);
+  });
+
+  it("refuses a swap with itself or an unknown ingredient", () => {
+    const d = openDb(":memory:").db;
+    const id = swapPickList(d)[0]!.id;
+    expect(addSwap({ fromId: id, toId: id }, d).ok).toBe(false);
+    expect(addSwap({ fromId: id, toId: 99999 }, d).ok).toBe(false);
   });
 });
