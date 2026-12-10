@@ -6,7 +6,7 @@
 3. Recipes with glass, method, ice, rim, garnish and icons. ✓
 4. "Can make now", "one bottle away" and ingredient swaps ("I'm out of this"). ✓
 5. Drink photos (one per drink, optimized) and the tasting log with two-person ratings. ✓
-6. Shopping list, batch scaling, "you might also like", gallery.
+6. Shopping list, batch scaling, "you might also like", gallery. ✓ (batch scaling and gallery came earlier)
 7. Backups and JSON export.
 8. Load the 15 starter classics, then Paul's favorites.
 
@@ -52,8 +52,12 @@
 - Drink photo: one per recipe (kind=drink on /api/bar/photo, keys d<id>-...), square hero on the card, tap for full screen with New photo/remove. Gallery tab: 3-across grid, newest photo first (time read from the key).
 - Tasting log: Make it's button is now "Rate it" → /recipes/<id>/rate (stars, who made it, note; swaps prefill the note). Card shows each person's average and every entry with both ratings; "Add/Change my rating" and remove entry.
 
+## Done (step 6, 2026-12-10)
+- Shopping tab (src/server/shopping.ts): To buy (out-of-stock ingredients our drinks need; most drinks unlocked first, then not covered by a swap, then most used), Make a batch (ingredients we make ourselves, linking to the house recipe), Running low, Glasses worth getting. Tick = bought: in stock / owned, drops off.
+- "You might also like" on each card and "You might like" on Make now from drinks rated 4+ (src/server/suggest.ts): same spirit 3, same family 2, each other shared ingredient 1; makeable first.
+
 ## Next
-- Step 6: shopping list, "you might also like", ratings on lists.
+- Step 7: backups and JSON export.
 - Adding your own swap pairs (plan says "which you can add to"): not built yet.
 
 ## Open questions

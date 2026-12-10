@@ -9,6 +9,8 @@ import { applySwaps, getRecipe } from "@/server/recipes";
 import { availability, parseSwapParam, swapParam, swapTable } from "@/server/makeable";
 import { currentPerson } from "@/server/people";
 import { averages, tastingLog } from "@/server/tastings";
+import { DrinkList, DrinkRow } from "@/components/drink-row";
+import { similarTo } from "@/server/suggest";
 import { DrinkHero } from "./drink-hero";
 import { TastingLog } from "./tasting-log";
 import { FavoriteButton } from "./favorite-button";
@@ -151,7 +153,33 @@ export default async function RecipePage({ params, searchParams }: Props) {
           {r.family ? <p className="text-[13px] text-lounge-muted">{r.family}</p> : null}
         </section>
       ) : null}
+      <AlsoLike recipeId={r.id} />
     </div>
+  );
+}
+
+function AlsoLike({ recipeId }: { recipeId: number }) {
+  const list = similarTo(recipeId);
+  if (!list.length) return null;
+  return (
+    <section aria-label="You might also like" className="flex flex-col gap-2.5">
+      <h2 className="eyebrow">You might also like</h2>
+      <DrinkList>
+        {list.map(({ a, reason }) => (
+          <DrinkRow
+            key={a.recipe.id}
+            href={`/recipes/${a.recipe.id}${a.swaps.length ? `?swap=${swapParam(a.swaps)}` : ""}`}
+            name={a.recipe.name}
+            glass={a.recipe.glassIcon}
+            photo={a.recipe.photo}
+            favorite={a.recipe.favorite}
+            sub={reason}
+            subTone={a.status === "ready" || a.status === "swap" ? "gold" : "muted"}
+            strength={a.recipe.strength.label}
+          />
+        ))}
+      </DrinkList>
+    </section>
   );
 }
 

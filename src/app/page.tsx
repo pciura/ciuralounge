@@ -3,6 +3,7 @@ import { BatchBanner } from "@/components/batch-banner";
 import { DrinkList, DrinkRow } from "@/components/drink-row";
 import { Logo, PageTitle } from "@/components/page-header";
 import { availability, oneBottleAway, swapParam } from "@/server/makeable";
+import { becauseYouLiked } from "@/server/suggest";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,7 @@ export default function MakeNowPage() {
   const ready = all.filter((a) => a.status === "ready");
   const withSwap = all.filter((a) => a.status === "swap");
   const away = oneBottleAway(all).slice(0, 6);
+  const liked = becauseYouLiked();
 
   return (
     <div className="flex flex-col gap-5">
@@ -33,6 +35,26 @@ export default function MakeNowPage() {
           <DrinkList>
             {ready.map(({ recipe: r }) => (
               <DrinkRow key={r.id} href={`/recipes/${r.id}`} name={r.name} glass={r.glassIcon} photo={r.photo} favorite={r.favorite} sub={r.lineup} strength={r.strength.label} />
+            ))}
+          </DrinkList>
+        </Section>
+      ) : null}
+
+      {liked.length ? (
+        <Section title="You might like">
+          <DrinkList>
+            {liked.map(({ a, reason }) => (
+              <DrinkRow
+                key={a.recipe.id}
+                href={`/recipes/${a.recipe.id}${a.swaps.length ? `?swap=${swapParam(a.swaps)}` : ""}`}
+                name={a.recipe.name}
+                glass={a.recipe.glassIcon}
+                photo={a.recipe.photo}
+                favorite={a.recipe.favorite}
+                sub={reason}
+                subTone="gold"
+                strength={a.recipe.strength.label}
+              />
             ))}
           </DrinkList>
         </Section>
