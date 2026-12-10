@@ -10,6 +10,7 @@ import { PageTitle, Wordmark } from "@/components/page-header";
 import { currentPerson, listPeople } from "@/server/people";
 import { Avatar, WhoPicker } from "./who/who-picker";
 import { TabBar } from "@/components/tab-bar";
+import { Doorman } from "@/components/house-rules";
 import { APP_NAME, APP_SHORT_NAME, BRAND } from "@/lib/brand";
 import "./globals.css";
 
@@ -46,6 +47,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                 <Avatar person={me} size={34} />
               </Link>
               {children}
+              <Doorman name={me.name} />
             </>
           ) : (
             <div className="flex flex-col gap-5">

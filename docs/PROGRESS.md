@@ -83,6 +83,9 @@
 - Picks come from Claude (only the ingredient name and category are sent), saved in `buying_guides` (migration 0009) and re-asked after 120 days or on Refresh. Off without ANTHROPIC_API_KEY unless a guide is already saved.
 - Label pictures: our own bottle photo when its brand matches a pick, else a drawn bottle in the label colour.
 
+## Done (House Rules doorman, Paul 2026-12-10, picked mockup option B)
+- The first time the app opens each bar night (until 5 AM) on a phone, a full-screen House Rules sign greets you (open 9 PM to 1 AM, last call 12:45; three drinks a guest; nobody drives home). Come On In closes it; remembered per phone in localStorage. The sign also sits at the bottom of Our Bar (Bottles). Wording in src/components/house-rules.tsx.
+
 ## Next
 - Taste dots (Paul 2026-12-10): sweet/sour/bitter/... colored dots on lists and chips on the card, filters; mockup first.
 - Step 8: Paul's favorite recipes.

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BatchBanner } from "@/components/batch-banner";
+import { HouseRules } from "@/components/house-rules";
 import { PageTitle, Wordmark } from "@/components/page-header";
 import { Segmented } from "@/components/segmented";
 import { listBar, listGlasses } from "@/server/bar";
@@ -49,6 +50,7 @@ export default async function BarPage({ searchParams }: { searchParams: Promise<
           <AddByPhoto kind="bottle" readLabels={readLabels} />
           <Bottles groups={groups} />
           <AddBottle />
+          <HouseRules />
         </>
       )}
     </div>
