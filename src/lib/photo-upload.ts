@@ -29,11 +29,25 @@ async function post(url: string, form: FormData): Promise<Record<string, unknown
   return body;
 }
 
-export async function uploadBarPhoto(kind: BarPhotoKind, id: number, photo: Blob): Promise<string> {
+/** The square part of a photo to show, as fractions of its width and height. */
+export type Crop = { x: number; y: number; w: number; h: number };
+
+export async function uploadBarPhoto(kind: BarPhotoKind, id: number, photo: Blob, crop?: Crop): Promise<string> {
   const form = new FormData();
   form.set("kind", kind);
   form.set("id", String(id));
   form.set("photo", photo, "photo.jpg");
+  if (crop) form.set("crop", JSON.stringify(crop));
+  return String((await post("/api/bar/photo", form)).photo);
+}
+
+/** Moves the square crop of a drink's current photo. */
+export async function recropDrinkPhoto(id: number, crop: Crop): Promise<string> {
+  const form = new FormData();
+  form.set("kind", "drink");
+  form.set("id", String(id));
+  form.set("recrop", "1");
+  form.set("crop", JSON.stringify(crop));
   return String((await post("/api/bar/photo", form)).photo);
 }
 

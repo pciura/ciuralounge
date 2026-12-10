@@ -92,6 +92,9 @@
 ## Done (photo from library, Paul 2026-12-10)
 - Drink card with no photo: "Take Photo" and "From Photos" buttons (second file input without `capture`, so iPhone offers the photo library). Full-screen viewer (drinks, bottles, glasses) now has Photos + Camera to replace; caption sits above the buttons.
 
+## Done (move and crop drink photos, Paul 2026-12-10)
+- New drink photo (camera or library): a Move and Zoom screen (drag, pinch, slider) picks the square; it's sent as fractions (`crop`) and the server cuts `sq`/`th` from it. `full` keeps the whole picture, so "Adjust" on the recipe photo re-crops any time (`recrop=1`, new key with the same time stamp). The chosen crop is kept in `/data/photos/<key>-crop.json` so Adjust starts where it was left. No database change.
+
 ## Next
 - Taste dots (Paul 2026-12-10): sweet/sour/bitter/... colored dots on lists and chips on the card, filters; mockup first.
 - Step 8: Paul's favorite recipes.

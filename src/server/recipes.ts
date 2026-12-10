@@ -394,6 +394,10 @@ export function recipeForEdit(id: number, d?: Db) {
 }
 
 /** Sets (or clears) a drink's one photo; returns the old key so its files can be removed. */
+export function getRecipePhoto(id: number, d?: Db): string | null {
+  return db(d).select({ photo: recipes.photo }).from(recipes).where(eq(recipes.id, id)).get()?.photo ?? null;
+}
+
 export function setRecipePhoto(id: number, photo: string | null, d?: Db): { found: boolean; old: string | null } {
   const row = db(d).select({ photo: recipes.photo }).from(recipes).where(eq(recipes.id, id)).get();
   if (!row) return { found: false, old: null };

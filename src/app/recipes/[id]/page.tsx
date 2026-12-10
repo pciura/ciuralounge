@@ -17,6 +17,7 @@ import { today } from "@/server/today";
 import { daysAgo } from "@/lib/when";
 import { RequestButton } from "./request-button";
 import { DrinkHero } from "./drink-hero";
+import { readCrop } from "@/server/photos";
 import { TastingLog } from "./tasting-log";
 import { FavoriteButton } from "./favorite-button";
 import { RecipeMeasures } from "./recipe-measures";
@@ -79,7 +80,7 @@ export default async function RecipePage({ params, searchParams }: Props) {
         </Link>
       </div>
 
-      <DrinkHero id={r.id} name={r.name} photo={r.photo} glass={r.glass?.icon ?? null}>
+      <DrinkHero id={r.id} name={r.name} photo={r.photo} crop={await readCrop(r.photo)} glass={r.glass?.icon ?? null}>
         <FavoriteButton id={r.id} favorite={r.favorite} />
       </DrinkHero>
 
