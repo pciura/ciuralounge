@@ -38,14 +38,15 @@ function useWakeLock() {
 
 /** Full-screen mixing view: everything on one screen, tap each measure as you pour. */
 export function MakeIt({
-  id,
+  back,
   name,
   initialServings,
   prep,
   lines,
   steps,
 }: {
-  id: number;
+  /** The recipe card to go back to (with its swaps). */
+  back: string;
   name: string;
   initialServings: number;
   prep: { icon: IconName; label: string; value: string }[];
@@ -79,7 +80,7 @@ export function MakeIt({
     <div className="fixed inset-0 z-30 flex flex-col bg-lounge-bg px-4 pt-[calc(env(safe-area-inset-top)+8px)] pb-[calc(env(safe-area-inset-bottom)+12px)]">
       <div className="mx-auto flex h-full w-full max-w-xl min-h-0 flex-col gap-3">
         <header className="flex h-12 flex-none items-center gap-2">
-          <Link href={`/recipes/${id}`} aria-label="Close" className="-ml-2 flex size-11 flex-none items-center justify-center text-lounge-muted">
+          <Link href={back} aria-label="Close" className="-ml-2 flex size-11 flex-none items-center justify-center text-lounge-muted">
             <Icon name="close" size={22} />
           </Link>
           <h1 className="min-w-0 flex-1 truncate text-center font-display text-[21px] font-semibold">{name}</h1>
@@ -208,7 +209,7 @@ export function MakeIt({
             ))}
           </div>
           <Link
-            href={`/recipes/${id}`}
+            href={back}
             className="flex h-12 w-[104px] flex-none items-center justify-center rounded-full bg-lounge-gold font-display text-[17px] font-semibold text-lounge-bg"
           >
             Done

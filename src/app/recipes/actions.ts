@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { deletePhoto } from "@/server/photos";
+import { markOut } from "@/server/bar";
 import { clearMade, markMade, setBottleMl } from "@/server/prep";
 import { cleanRecipe, deleteRecipe, saveRecipe, setFavorite } from "@/server/recipes";
 
@@ -50,4 +51,14 @@ export async function removeRecipe(recipeId: number) {
   if (photo) await deletePhoto(photo);
   revalidatePath("/", "layout");
   redirect("/recipes");
+}
+
+/** "I'm out of this" from a recipe: the ingredient goes out of stock and its bottles count as finished. */
+export async function outOfThis(ingredientId: number) {
+  const id = Number(ingredientId);
+  if (!Number.isInteger(id) || id < 1) throw new Error("Bad id");
+  const { found, photos } = markOut(id);
+  if (!found) throw new Error("Not found");
+  await Promise.all(photos.map((p) => deletePhoto(p)));
+  revalidatePath("/", "layout");
 }

@@ -1,0 +1,56 @@
+import Link from "next/link";
+import { glassIcon, Icon } from "./icons";
+import { StrengthBadge } from "./strength-badge";
+import { photoSrc } from "@/lib/photo-upload";
+
+/** One drink in a list: glass icon or photo, name, a short line under it, and its strength. */
+export function DrinkRow({
+  href,
+  name,
+  glass,
+  photo,
+  favorite,
+  sub,
+  subTone = "muted",
+  strength,
+}: {
+  href: string;
+  name: string;
+  glass: string | null;
+  photo: string | null;
+  favorite: boolean;
+  sub: string;
+  subTone?: "muted" | "gold";
+  strength: "Light" | "Medium" | "Strong";
+}) {
+  return (
+    <li className="border-b border-lounge-line last:border-b-0">
+      <Link href={href} className="flex min-h-[72px] items-center gap-3 py-2.5 pr-3 pl-3">
+        <span className="relative flex size-12 flex-none items-center justify-center overflow-hidden rounded-full border border-lounge-line text-lounge-gold">
+          {photo ? (
+            // eslint-disable-next-line @next/next/no-img-element -- pre-sized thumbnails
+            <img src={photoSrc(photo, "th")} alt="" width={48} height={48} className="size-full object-cover" />
+          ) : (
+            <Icon name={glassIcon(glass)} size={26} />
+          )}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="flex items-center gap-1.5">
+            <span className="truncate font-display text-[17px] font-semibold text-lounge-text">{name}</span>
+            {favorite ? (
+              <span className="flex-none text-lounge-gold" aria-label="Favorite">
+                <Icon name="star" size={13} filled />
+              </span>
+            ) : null}
+          </span>
+          <span className={`truncate text-[13px] ${subTone === "gold" ? "text-lounge-gold" : "text-lounge-muted"}`}>{sub}</span>
+        </span>
+        <StrengthBadge label={strength} />
+      </Link>
+    </li>
+  );
+}
+
+export function DrinkList({ children }: { children: React.ReactNode }) {
+  return <ul className="overflow-hidden rounded-[14px] border border-lounge-line bg-lounge-surface">{children}</ul>;
+}

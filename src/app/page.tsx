@@ -1,18 +1,103 @@
+import Link from "next/link";
 import { BatchBanner } from "@/components/batch-banner";
-import { ComingSoon, Logo, PageTitle } from "@/components/page-header";
+import { DrinkList, DrinkRow } from "@/components/drink-row";
+import { Logo, PageTitle } from "@/components/page-header";
+import { availability, oneBottleAway, swapParam } from "@/server/makeable";
 
 export const dynamic = "force-dynamic";
 
 export default function MakeNowPage() {
+  const all = availability();
+  const ready = all.filter((a) => a.status === "ready");
+  const withSwap = all.filter((a) => a.status === "swap");
+  const away = oneBottleAway(all).slice(0, 6);
+
   return (
     <div className="flex flex-col gap-5">
       <Logo />
       <PageTitle center eyebrow="Good evening. The bar is open." title="What can we make tonight?" />
       <BatchBanner />
-      <ComingSoon step={4}>
-        This screen will list every drink you can make with what&apos;s in the bar, then the ones that are
-        one bottle away.
-      </ComingSoon>
+
+      {ready.length + withSwap.length === 0 ? (
+        <div className="rounded-[14px] border border-lounge-line bg-lounge-surface p-4 text-[15px] leading-relaxed text-lounge-muted">
+          Nothing is ready yet. Tick what you have in the{" "}
+          <Link href="/bar" className="text-lounge-gold underline underline-offset-4">
+            Bar
+          </Link>{" "}
+          and the drinks you can make show up here.
+        </div>
+      ) : null}
+
+      {ready.length ? (
+        <Section title="Ready now" count={ready.length}>
+          <DrinkList>
+            {ready.map(({ recipe: r }) => (
+              <DrinkRow key={r.id} href={`/recipes/${r.id}`} name={r.name} glass={r.glassIcon} photo={r.photo} favorite={r.favorite} sub={r.lineup} strength={r.strength.label} />
+            ))}
+          </DrinkList>
+        </Section>
+      ) : null}
+
+      {withSwap.length ? (
+        <Section title="With a swap" count={withSwap.length}>
+          <DrinkList>
+            {withSwap.map(({ recipe: r, swaps }) => (
+              <DrinkRow
+                key={r.id}
+                href={`/recipes/${r.id}?swap=${swapParam(swaps)}`}
+                name={r.name}
+                glass={r.glassIcon}
+                photo={r.photo}
+                favorite={r.favorite}
+                sub={`With ${swaps.map((s) => s.toName).join(" + ")}`}
+                subTone="gold"
+                strength={r.strength.label}
+              />
+            ))}
+          </DrinkList>
+        </Section>
+      ) : null}
+
+      {away.length ? (
+        <Section title="One bottle away">
+          {away.map((g) => (
+            <div key={g.id} className="flex flex-col gap-2">
+              <p className="flex items-baseline justify-between gap-3 px-1">
+                <span className="min-w-0 truncate text-[16px] font-semibold text-lounge-text">Get {g.name.toLowerCase()}</span>
+                <span className="flex-none text-[13px] text-lounge-muted">
+                  {g.recipes.length === 1 ? "unlocks 1 drink" : `unlocks ${g.recipes.length} drinks`}
+                </span>
+              </p>
+              <DrinkList>
+                {g.recipes.map(({ recipe: r, swaps }) => (
+                  <DrinkRow
+                    key={r.id}
+                    href={`/recipes/${r.id}${swaps.length ? `?swap=${swapParam(swaps)}` : ""}`}
+                    name={r.name}
+                    glass={r.glassIcon}
+                    photo={r.photo}
+                    favorite={r.favorite}
+                    sub={r.lineup}
+                    strength={r.strength.label}
+                  />
+                ))}
+              </DrinkList>
+            </div>
+          ))}
+        </Section>
+      ) : null}
     </div>
+  );
+}
+
+function Section({ title, count, children }: { title: string; count?: number; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-2.5">
+      <h2 className="eyebrow flex items-baseline gap-2">
+        {title}
+        {count != null ? <span className="text-lounge-muted">{count}</span> : null}
+      </h2>
+      {children}
+    </section>
   );
 }

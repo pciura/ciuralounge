@@ -16,6 +16,10 @@ export type RecipeLine = {
   unit: Unit;
   optional: boolean;
   note: string | null;
+  /** How many tracked bottles of it we have. */
+  bottles: number;
+  /** Set when a swap stands in for the recipe's own ingredient. */
+  swappedFrom: { id: number; name: string } | null;
 };
 
 export type RecipeSummary = {
@@ -68,6 +72,7 @@ function linesByRecipe(d?: Db): Map<number, RecipeLine[]> {
       unit: recipeIngredients.unit,
       optional: recipeIngredients.optional,
       note: recipeIngredients.note,
+      bottles: sql<number>`(select count(*) from bottles b where b.ingredient_id = ${ingredients.id})`,
     })
     .from(recipeIngredients)
     .innerJoin(ingredients, eq(ingredients.id, recipeIngredients.ingredientId))
@@ -76,7 +81,7 @@ function linesByRecipe(d?: Db): Map<number, RecipeLine[]> {
   const map = new Map<number, RecipeLine[]>();
   for (const { recipeId, ...line } of rows) {
     const list = map.get(recipeId) ?? [];
-    list.push(line);
+    list.push({ ...line, swappedFrom: null });
     map.set(recipeId, list);
   }
   return map;
@@ -151,6 +156,32 @@ export function getRecipe(id: number, d?: Db): Recipe | null {
     lines,
     strength: drinkStrength(lines, r.method),
   };
+}
+
+/** The recipe with swaps standing in for some ingredients; strength is worked out again. */
+export function applySwaps(r: Recipe, pairs: { fromId: number; toId: number }[], d?: Db): Recipe {
+  if (!pairs.length) return r;
+  const present = new Set(r.lines.map((l) => l.ingredientId));
+  const lines = r.lines.map((l) => {
+    const pair = pairs.find((p) => p.fromId === l.ingredientId);
+    if (!pair || present.has(pair.toId)) return l;
+    const sub = db(d)
+      .select({
+        name: ingredients.name,
+        category: ingredients.category,
+        abv: ingredients.abv,
+        inStock: ingredients.inStock,
+        low: ingredients.low,
+        bottles: sql<number>`(select count(*) from bottles b where b.ingredient_id = ${ingredients.id})`,
+      })
+      .from(ingredients)
+      .where(eq(ingredients.id, pair.toId))
+      .get();
+    if (!sub) return l;
+    present.add(pair.toId);
+    return { ...l, ...sub, ingredientId: pair.toId, swappedFrom: { id: l.ingredientId, name: l.name } };
+  });
+  return { ...r, lines, strength: drinkStrength(lines, r.method) };
 }
 
 export function setFavorite(id: number, favorite: boolean, d?: Db): void {

@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { glassIcon } from "@/components/icons";
 import { ICE_ICON, ICE_LABEL, rimText } from "@/lib/drink";
-import { getRecipe } from "@/server/recipes";
+import { applySwaps, getRecipe } from "@/server/recipes";
+import { parseSwapParam } from "@/server/makeable";
 import { MakeIt } from "./make-it";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ serves?: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ serves?: string; swap?: string }> };
 
 const load = async (params: Props["params"]) => {
   const id = Number((await params).id);
@@ -20,12 +21,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function MakePage({ params, searchParams }: Props) {
-  const r = await load(params);
-  if (!r) notFound();
-  const serves = Number((await searchParams).serves);
+  const base = await load(params);
+  if (!base) notFound();
+  const sp = await searchParams;
+  const r = applySwaps(base, parseSwapParam(sp.swap));
+  const serves = Number(sp.serves);
   return (
     <MakeIt
-      id={r.id}
+      back={`/recipes/${r.id}${sp.swap ? `?swap=${encodeURIComponent(sp.swap)}` : ""}`}
       name={r.name}
       initialServings={[1, 2, 4, 8].includes(serves) ? serves : 1}
       prep={[
@@ -34,7 +37,14 @@ export default async function MakePage({ params, searchParams }: Props) {
         { icon: r.rim === "none" ? "norim" : "rim", label: "Rim", value: r.rim === "none" ? "None" : rimText(r.rim, r.rimNote) },
         { icon: "garnish", label: "Garnish", value: r.garnish || "None" },
       ]}
-      lines={r.lines.map((l) => ({ id: l.ingredientId, name: l.name, amount: l.amount, unit: l.unit, optional: l.optional, note: l.note }))}
+      lines={r.lines.map((l) => ({
+        id: l.ingredientId,
+        name: l.name,
+        amount: l.amount,
+        unit: l.unit,
+        optional: l.optional,
+        note: [l.swappedFrom ? `for ${l.swappedFrom.name.toLowerCase()}` : null, l.note].filter(Boolean).join(" · ") || null,
+      }))}
       steps={r.steps}
     />
   );

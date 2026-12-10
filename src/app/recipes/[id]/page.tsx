@@ -6,13 +6,14 @@ import { Ornament, Wordmark } from "@/components/page-header";
 import { StrengthBadge } from "@/components/strength-badge";
 import { ICE_ICON, ICE_LABEL, METHOD_LABEL, rimText, standardDrinksText } from "@/lib/drink";
 import { photoSrc } from "@/lib/photo-upload";
-import { getRecipe } from "@/server/recipes";
+import { applySwaps, getRecipe } from "@/server/recipes";
+import { availability, parseSwapParam, swapParam, swapTable } from "@/server/makeable";
 import { FavoriteButton } from "./favorite-button";
 import { RecipeMeasures } from "./recipe-measures";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ swap?: string }> };
 
 const load = async (params: Props["params"]) => {
   const id = Number((await params).id);
@@ -24,9 +25,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: `${r?.name ?? "Recipe"} · The Ciura's Cocktail Lounge` };
 }
 
-export default async function RecipePage({ params }: Props) {
-  const r = await load(params);
-  if (!r) notFound();
+export default async function RecipePage({ params, searchParams }: Props) {
+  const base = await load(params);
+  if (!base) notFound();
+  const r = applySwaps(base, parseSwapParam((await searchParams).swap));
+  const pairs = r.lines.filter((l) => l.swappedFrom).map((l) => ({ fromId: l.swappedFrom!.id, toId: l.ingredientId }));
+  const swaps = swapTable();
+  const inDrink = new Set(r.lines.map((l) => l.ingredientId));
+  const elsewhere = availability()
+    .filter((a) => a.recipe.id !== r.id && (a.status === "ready" || a.status === "swap"))
+    .sort((a, b) => Number(b.recipe.family === r.family) - Number(a.recipe.family === r.family) || Number(a.status === "swap") - Number(b.status === "swap"))
+    .slice(0, 4)
+    .map((a) => ({
+      id: a.recipe.id,
+      name: a.recipe.name,
+      href: `/recipes/${a.recipe.id}${a.swaps.length ? `?swap=${swapParam(a.swaps)}` : ""}`,
+      sub: a.swaps.length ? `With ${a.swaps.map((s) => s.toName).join(" + ")}` : a.recipe.lineup,
+    }));
 
   const facts: { icon: IconName; label: string; value: string }[] = [
     { icon: glassIcon(r.glass?.icon), label: "Glass", value: r.glass?.name ?? "Any" },
@@ -86,6 +101,8 @@ export default async function RecipePage({ params }: Props) {
       <RecipeMeasures
         id={r.id}
         method={r.method}
+        pairs={pairs}
+        elsewhere={elsewhere}
         lines={r.lines.map((l) => ({
           id: l.ingredientId,
           name: l.name,
@@ -94,6 +111,9 @@ export default async function RecipePage({ params }: Props) {
           optional: l.optional,
           note: l.note,
           inStock: l.inStock,
+          bottles: l.bottles,
+          swappedFrom: l.swappedFrom,
+          swaps: (swaps.get(l.swappedFrom?.id ?? l.ingredientId) ?? []).filter((s) => s.id === l.ingredientId || !inDrink.has(s.id)),
         }))}
       >
         {r.garnish || r.rim !== "none" || (r.glass && !r.glass.owned) ? (

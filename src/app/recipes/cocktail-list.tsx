@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
-import { glassIcon, Icon } from "@/components/icons";
-import { photoSrc } from "@/lib/photo-upload";
+import { Icon } from "@/components/icons";
+import { DrinkList, DrinkRow } from "@/components/drink-row";
 import type { RecipeSummary } from "@/server/recipes";
-import { StrengthBadge } from "@/components/strength-badge";
 
 /** All our cocktails, with a search box and a Favorites filter. */
 export function CocktailList({ recipes }: { recipes: RecipeSummary[] }) {
@@ -50,34 +49,20 @@ export function CocktailList({ recipes }: { recipes: RecipeSummary[] }) {
       </div>
 
       {shown.length ? (
-        <ul className="overflow-hidden rounded-[14px] border border-lounge-line bg-lounge-surface">
+        <DrinkList>
           {shown.map((r) => (
-            <li key={r.id} className="border-b border-lounge-line last:border-b-0">
-              <Link href={`/recipes/${r.id}`} className="flex min-h-[72px] items-center gap-3 py-2.5 pr-3 pl-3">
-                <span className="relative flex size-12 flex-none items-center justify-center overflow-hidden rounded-full border border-lounge-line text-lounge-gold">
-                  {r.photo ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- pre-sized thumbnails
-                    <img src={photoSrc(r.photo, "th")} alt="" width={48} height={48} className="size-full object-cover" />
-                  ) : (
-                    <Icon name={glassIcon(r.glassIcon)} size={26} />
-                  )}
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="flex items-center gap-1.5">
-                    <span className="truncate font-display text-[17px] font-semibold text-lounge-text">{r.name}</span>
-                    {r.favorite ? (
-                      <span className="flex-none text-lounge-gold" aria-label="Favorite">
-                        <Icon name="star" size={13} filled />
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="truncate text-[13px] text-lounge-muted">{r.lineup}</span>
-                </span>
-                <StrengthBadge label={r.strength.label} />
-              </Link>
-            </li>
+            <DrinkRow
+              key={r.id}
+              href={`/recipes/${r.id}`}
+              name={r.name}
+              glass={r.glassIcon}
+              photo={r.photo}
+              favorite={r.favorite}
+              sub={r.lineup}
+              strength={r.strength.label}
+            />
           ))}
-        </ul>
+        </DrinkList>
       ) : (
         <p className="rounded-[14px] border border-lounge-line bg-lounge-surface p-4 text-[15px] text-lounge-muted">
           {favs && !q ? "No favorites yet. Tap the star on a drink to add it here." : "No drinks match that."}

@@ -3,8 +3,8 @@
 ## Build order (from the v1 plan)
 1. **Skeleton** (design mockups approved first): Docker, Tailscale HTTPS, home-screen icon, lounge theme. ✓ deployed
 2. Bar inventory and glassware. ✓
-3. Recipes with glass, method, ice, rim, garnish and icons. ✓ (3a: view; 3b next: add and edit recipes)
-4. "Can make now", "one bottle away" and ingredient swaps ("I'm out of this").
+3. Recipes with glass, method, ice, rim, garnish and icons. ✓
+4. "Can make now", "one bottle away" and ingredient swaps ("I'm out of this"). ✓
 5. Drink photos (one per drink, optimized) and the tasting log with two-person ratings.
 6. Shopping list, batch scaling, "you might also like", gallery.
 7. Backups and JSON export.
@@ -42,8 +42,14 @@
 ## Done (step 3b, 2026-12-10)
 - Add a recipe (/recipes/new, button under the Cocktails list) and Edit (/recipes/<id>/edit, link on each card): icon pickers for glass, method, ice and rim; ingredients with autocomplete from the bar, amounts typed like 1½, 3/4 or 0.75, measure, optional, note, move up/down; ingredients new to the bar get a category and ABV and are added as "don't have". Steps one per line, family, About this drink, notes. Delete with confirm (tasting log goes too). Any recipe, classics included, can be edited.
 
+## Done (step 4, 2026-12-10)
+- Built-in swaps (src/server/db/swap-data.ts → substitutes table, seeded once by name, both directions with a note). A swap counts only if it's in stock and not already in the drink.
+- Make now (home): Ready now, With a swap (links open the card with ?swap=from-to,...), One bottle away grouped by the bottle to get, most drinks unlocked first (src/server/makeable.ts).
+- Recipe card: tap any ingredient for a sheet: "I'm out of this" (marks it out; tracked bottles count as finished like in the Bar, photos removed), swaps with "Use it", and drinks ready now (same family first). Swaps show as "With …" with an Original link, and carry into Make it.
+
 ## Next
-- Step 4: can make now, one bottle away, swaps.
+- Step 5: drink photos and the tasting log with two-person ratings ("Done: rate it" in Make it).
+- Adding your own swap pairs (plan says "which you can add to"): not built yet.
 
 ## Open questions
 - A traced vector logo would be sharper than the photo cut-out.

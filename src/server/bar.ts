@@ -249,3 +249,18 @@ export function listGlasses(d?: Db): GlassItem[] {
 export function setGlassOwned(id: number, owned: boolean, d?: Db): void {
   db(d).update(glasses).set({ owned }).where(eq(glasses.id, id)).run();
 }
+
+/**
+ * "I'm out of this": the ingredient goes out of stock. Any tracked bottles count as finished
+ * (same as Finished in the Bar). Returns their photo keys so the files can be removed.
+ */
+export function markOut(ingredientId: number, d?: Db): { found: boolean; photos: string[] } {
+  const ing = db(d).select({ id: ingredients.id }).from(ingredients).where(eq(ingredients.id, ingredientId)).get();
+  if (!ing) return { found: false, photos: [] };
+  const photos = bottlesOf(ingredientId, d)
+    .map((b) => b.photo)
+    .filter((p): p is string => Boolean(p));
+  db(d).delete(bottles).where(eq(bottles.ingredientId, ingredientId)).run();
+  setInStock(ingredientId, false, d);
+  return { found: true, photos };
+}

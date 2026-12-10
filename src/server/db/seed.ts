@@ -1,8 +1,9 @@
 import { sql } from "drizzle-orm";
 import type { Db } from "./index";
-import { glasses, ingredients, prepItems, preps, recipeIngredients, recipes } from "./schema";
+import { glasses, ingredients, prepItems, preps, recipeIngredients, recipes, substitutes } from "./schema";
 import { STARTER_PREPS } from "./prep-data";
 import { STARTER_RECIPES } from "./recipe-data";
+import { STARTER_SWAPS } from "./swap-data";
 import { STARTER_GLASSES, STARTER_INGREDIENTS } from "./seed-data";
 
 /**
@@ -10,13 +11,14 @@ import { STARTER_GLASSES, STARTER_INGREDIENTS } from "./seed-data";
  * so anything deleted later never comes back.
  */
 export function seedIfEmpty(db: Db): void {
-  const count = (t: typeof ingredients | typeof glasses | typeof preps | typeof recipes) =>
+  const count = (t: typeof ingredients | typeof glasses | typeof preps | typeof recipes | typeof substitutes) =>
     db.select({ n: sql<number>`count(*)` }).from(t).get()?.n ?? 0;
   db.transaction((tx) => {
     if (count(ingredients) === 0) tx.insert(ingredients).values(STARTER_INGREDIENTS).run();
     if (count(glasses) === 0) tx.insert(glasses).values(STARTER_GLASSES).run();
     if (count(preps) === 0) seedPreps(tx as unknown as Db);
     if (count(recipes) === 0) seedRecipes(tx as unknown as Db);
+    if (count(substitutes) === 0) seedSwaps(tx as unknown as Db);
   });
 }
 
@@ -77,6 +79,17 @@ function seedRecipes(db: Db): void {
       )
       .run();
   }
+}
+
+/** Built-in swap pairs, matched by name. */
+function seedSwaps(db: Db): void {
+  const ids = ingredientIds(db);
+  const rows = STARTER_SWAPS.flatMap(([from, to, note]) => {
+    const a = ids.get(from.toLowerCase());
+    const b = ids.get(to.toLowerCase());
+    return a && b ? [{ ingredientId: a, substituteId: b, note }] : [];
+  });
+  if (rows.length) db.insert(substitutes).values(rows).run();
 }
 
 function seedPreps(db: Db): void {
