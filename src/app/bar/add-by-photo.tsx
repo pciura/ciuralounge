@@ -68,7 +68,7 @@ export function AddByPhoto({
   );
 }
 
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({ title, eyebrow, onClose, children }: { title: string; eyebrow?: string; onClose: () => void; children: ReactNode }) {
   useEffect(() => {
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -84,7 +84,14 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
         style={{ paddingBottom: "max(20px, env(safe-area-inset-bottom))" }}
       >
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-[20px] text-lounge-text">{title}</h2>
+          {eyebrow ? (
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="eyebrow">{eyebrow}</span>
+              <h2 className="truncate font-display text-[24px] text-lounge-text">{title}</h2>
+            </div>
+          ) : (
+            <h2 className="font-display text-[20px] text-lounge-text">{title}</h2>
+          )}
           <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 flex size-10 items-center justify-center text-lounge-muted">
             <Icon name="close" size={22} />
           </button>

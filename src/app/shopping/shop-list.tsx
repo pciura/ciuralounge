@@ -5,6 +5,11 @@ import { useOptimistic, useTransition } from "react";
 import { glassIcon, Icon } from "@/components/icons";
 import type { ShoppingList, ShopItem } from "@/server/shopping";
 import { gotGlass, gotIt } from "./actions";
+import { GuideButton } from "./guide-sheet";
+
+/** Bottles where the brand matters get a Buying Guide (same list as the server). */
+const GUIDED = new Set(["spirit", "liqueur", "wine", "bitters"]);
+const guide = (i: ShopItem) => (GUIDED.has(i.category) ? <GuideButton id={i.id} name={i.name} /> : undefined);
 
 const drinks = (n: number) => (n === 1 ? "1 drink" : `${n} drinks`);
 
@@ -37,7 +42,7 @@ export function ShopList({ list }: { list: ShoppingList }) {
       {buy.length ? (
         <Section title="To buy" count={buy.length}>
           {buy.map((i) => (
-            <Row key={i.id} name={i.name} sub={why(i)} gold={i.unlocks.length > 0} onTick={() => tick(`i${i.id}`, () => gotIt(i.id))} tickLabel={`Got ${i.name}`} />
+            <Row key={i.id} name={i.name} sub={why(i)} gold={i.unlocks.length > 0} extra={guide(i)} onTick={() => tick(`i${i.id}`, () => gotIt(i.id))} tickLabel={`Got ${i.name}`} />
           ))}
         </Section>
       ) : null}
@@ -64,7 +69,7 @@ export function ShopList({ list }: { list: ShoppingList }) {
       {low.length ? (
         <Section title="Running low" count={low.length}>
           {low.map((i) => (
-            <Row key={i.id} name={i.name} sub={`In ${drinks(i.usedIn)}`} onTick={() => tick(`i${i.id}`, () => gotIt(i.id))} tickLabel={`Got a new ${i.name}`} />
+            <Row key={i.id} name={i.name} sub={`In ${drinks(i.usedIn)}`} extra={guide(i)} onTick={() => tick(`i${i.id}`, () => gotIt(i.id))} tickLabel={`Got a new ${i.name}`} />
           ))}
         </Section>
       ) : null}
@@ -103,6 +108,7 @@ function Row({
   sub,
   gold = false,
   icon,
+  extra,
   onTick,
   tickLabel,
 }: {
@@ -110,6 +116,7 @@ function Row({
   sub: string;
   gold?: boolean;
   icon?: Parameters<typeof Icon>[0]["name"];
+  extra?: React.ReactNode;
   onTick: () => void;
   tickLabel: string;
 }) {
@@ -129,6 +136,7 @@ function Row({
           <Icon name={icon} size={24} />
         </span>
       ) : null}
+      {extra}
     </li>
   );
 }

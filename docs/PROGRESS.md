@@ -78,6 +78,11 @@
 - Surprise Me on Make Now: `/surprise` picks a random cocktail we can make (swaps allowed, no mocktails); the card then offers "Surprise Me Again".
 - Last Made: Ready Now rows say "Last made 4 days ago" / "Not made yet"; the card says "Last made … by …" (from the tasting log; `lastMade`, `daysAgo`).
 
+## Done (Buying Guide, Paul 2026-12-10, picked mockup option A quick sheet)
+- Shopping rows for spirits, liqueurs, wines and bitters get a "Buying Guide" pill that opens a sheet: top / mid / budget picks (brand, about-price for 750 ml, rating, one-line reason), "Best for You" on the shelf that fits our drinks, and Where It Matters (worked out locally from our recipes).
+- Picks come from Claude (only the ingredient name and category are sent), saved in `buying_guides` (migration 0009) and re-asked after 120 days or on Refresh. Off without ANTHROPIC_API_KEY unless a guide is already saved.
+- Label pictures: our own bottle photo when its brand matches a pick, else a drawn bottle in the label colour.
+
 ## Next
 - Taste dots (Paul 2026-12-10): sweet/sour/bitter/... colored dots on lists and chips on the card, filters; mockup first.
 - Step 8: Paul's favorite recipes.

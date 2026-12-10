@@ -23,7 +23,7 @@ export type GlassGuess = { match: string | null; description: string };
 let client: Anthropic | undefined;
 const api = () => (client ??= new Anthropic({ timeout: 60_000, maxRetries: 1 }));
 
-async function ask(jpeg: Buffer, prompt: string, schema: Record<string, unknown>): Promise<unknown> {
+async function ask(jpeg: Buffer | null, prompt: string, schema: Record<string, unknown>): Promise<unknown> {
   const response = await api().beta.messages.create({
     model: MODEL,
     max_tokens: 2000,
@@ -34,17 +34,20 @@ async function ask(jpeg: Buffer, prompt: string, schema: Record<string, unknown>
       {
         role: "user",
         content: [
-          { type: "image", source: { type: "base64", media_type: "image/jpeg", data: jpeg.toString("base64") } },
+          ...(jpeg ? [{ type: "image" as const, source: { type: "base64" as const, media_type: "image/jpeg" as const, data: jpeg.toString("base64") } }] : []),
           { type: "text", text: prompt },
         ],
       },
     ],
   });
-  if (response.stop_reason === "refusal") throw new Error("Label reading declined this photo.");
+  if (response.stop_reason === "refusal") throw new Error("Claude declined this one.");
   const text = response.content.find((b) => b.type === "text");
   if (!text || text.type !== "text") throw new Error("No answer from label reading.");
   return JSON.parse(text.text);
 }
+
+/** A text-only question with a JSON answer in the given shape (used by the buying guide). */
+export const askJson = (prompt: string, schema: Record<string, unknown>) => ask(null, prompt, schema);
 
 /** What bottle is this? `names` is our bar list, so it can say which one it is. */
 export async function readBottleLabel(jpeg: Buffer, names: string[]): Promise<BottleGuess> {

@@ -235,3 +235,16 @@ export const drinkRequests = sqliteTable("drink_requests", {
   answeredAt: text("answered_at"),
   createdAt: createdAt(),
 });
+
+/**
+ * Buying guide for one bar ingredient: top, mid and budget picks from Claude,
+ * kept so the guide opens instantly in the store and isn't asked again for months.
+ */
+export const buyingGuides = sqliteTable("buying_guides", {
+  ingredientId: integer("ingredient_id")
+    .primaryKey()
+    .references(() => ingredients.id, { onDelete: "cascade" }),
+  /** JSON: the picks (see src/server/guide.ts). */
+  picks: text("picks").notNull(),
+  createdAt: createdAt(),
+});

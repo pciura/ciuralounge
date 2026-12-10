@@ -14,6 +14,7 @@ describe("database", () => {
       .map((r) => (r as { name: string }).name);
     expect(tables).toEqual([
       "bottles",
+      "buying_guides",
       "drink_requests",
       "glasses",
       "ingredients",
