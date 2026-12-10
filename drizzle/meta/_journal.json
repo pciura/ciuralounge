@@ -15,6 +15,20 @@
       "when": 1796860373217,
       "tag": "0001_bar_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796862189991,
+      "tag": "0002_preps",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796862424221,
+      "tag": "0003_bottles",
+      "breakpoints": true
     }
   ]
 }

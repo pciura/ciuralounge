@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { PageTitle, Wordmark } from "@/components/page-header";
+import { Segmented } from "@/components/segmented";
 import { listBar, listGlasses } from "@/server/bar";
 import { labelReadingEnabled } from "@/server/label";
 import { AddBottle } from "./add-bottle";
@@ -20,23 +20,17 @@ export default async function BarPage({ searchParams }: { searchParams: Promise<
   const owned = glasses.filter((g) => g.owned).length;
   const readLabels = labelReadingEnabled();
 
-  const tab = (active: boolean) =>
-    `flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full text-[15px] font-semibold ${
-      active ? "bg-lounge-gold text-lounge-bg" : "text-lounge-muted"
-    }`;
-
   return (
     <div className="flex flex-col gap-5">
       <Wordmark />
       <PageTitle title="Our bar" />
-      <nav aria-label="Bar sections" className="flex gap-1 rounded-full border border-lounge-line p-1">
-        <Link href="/bar" replace aria-current={!showGlasses ? "page" : undefined} className={tab(!showGlasses)}>
-          Bottles <span className="text-[13px] font-normal opacity-80">{inStock}/{bottles.length}</span>
-        </Link>
-        <Link href="/bar?view=glasses" replace aria-current={showGlasses ? "page" : undefined} className={tab(showGlasses)}>
-          Glassware <span className="text-[13px] font-normal opacity-80">{owned}/{glasses.length}</span>
-        </Link>
-      </nav>
+      <Segmented
+        label="Bar sections"
+        items={[
+          { href: "/bar", text: "Bottles", count: `${inStock}/${bottles.length}`, active: !showGlasses },
+          { href: "/bar?view=glasses", text: "Glassware", count: `${owned}/${glasses.length}`, active: showGlasses },
+        ]}
+      />
       {showGlasses ? (
         <>
           <p className="text-[15px] leading-relaxed text-balance text-lounge-muted">

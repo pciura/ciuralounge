@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { addIngredient, setGlassOwned, setInStock, setLow } from "@/server/bar";
+import { addIngredient, finishBottle, setBottleLow, setGlassOwned, setInStock, setLow } from "@/server/bar";
+import { deletePhoto } from "@/server/photos";
 
 const id = (v: unknown) => {
   const n = Number(v);
@@ -37,4 +38,16 @@ export async function addBottle(_prev: AddState, form: FormData): Promise<AddSta
   if (!result.ok) return { error: result.error };
   revalidatePath("/bar");
   return { added: name.trim() };
+}
+
+export async function toggleBottleLow(bottleId: number, low: boolean) {
+  setBottleLow(id(bottleId), Boolean(low));
+  revalidatePath("/bar");
+}
+
+/** The bottle is empty or gone: take it off the shelf (and delete its photo). */
+export async function finishedBottle(bottleId: number) {
+  const { photo } = finishBottle(id(bottleId));
+  await deletePhoto(photo);
+  revalidatePath("/bar");
 }

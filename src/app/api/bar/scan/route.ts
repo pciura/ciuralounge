@@ -1,4 +1,4 @@
-import { ingredientNames, listGlasses, findIngredientByName } from "@/server/bar";
+import { findIngredientByName, ingredientNames, listBar, listGlasses } from "@/server/bar";
 import { identifyGlass, labelReadingEnabled, readBottleLabel } from "@/server/label";
 import { labelImage } from "@/server/photos";
 import { json, photoFrom, sameOrigin } from "../shared";
@@ -23,7 +23,11 @@ export async function POST(req: Request) {
     if (kind === "bottle") {
       const guess = await readBottleLabel(jpeg, ingredientNames());
       const matchId = guess.match ? (findIngredientByName(guess.match)?.id ?? null) : null;
-      return json({ enabled: true, bottle: { ...guess, matchId } });
+      // Bottles we already have of that kind, so the sheet can ask "another one, or this one?"
+      const existing = matchId
+        ? (listBar().flatMap((g) => g.items).find((i) => i.id === matchId)?.bottles ?? []).map((b) => ({ id: b.id, brand: b.brand }))
+        : [];
+      return json({ enabled: true, bottle: { ...guess, matchId, existing } });
     }
     const glasses = listGlasses();
     const guess = await identifyGlass(jpeg, glasses.map((g) => g.name));

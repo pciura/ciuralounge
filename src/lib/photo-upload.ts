@@ -20,7 +20,7 @@ export async function shrinkPhoto(file: File, max = 2000): Promise<Blob> {
   }
 }
 
-export type BarPhotoKind = "bottle" | "glass";
+export type BarPhotoKind = "bottle" | "glass" | "ingredient";
 
 async function post(url: string, form: FormData): Promise<Record<string, unknown>> {
   const res = await fetch(url, { method: "POST", body: form });
@@ -51,13 +51,15 @@ export type BottleScan = {
   category: string;
   abv: number | null;
   matchId: number | null;
+  /** Bottles we already have of the matching ingredient. */
+  existing: { id: number; brand: string | null }[];
 };
 export type GlassScan = { matchId: number | null; description: string };
 export type ScanResult =
   | { enabled: false }
   | { enabled: true; error?: string; bottle?: BottleScan; glass?: GlassScan };
 
-export async function scanPhoto(kind: BarPhotoKind, photo: Blob): Promise<ScanResult> {
+export async function scanPhoto(kind: "bottle" | "glass", photo: Blob): Promise<ScanResult> {
   const form = new FormData();
   form.set("kind", kind);
   form.set("photo", photo, "photo.jpg");

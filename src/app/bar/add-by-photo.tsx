@@ -68,7 +68,7 @@ export function AddByPhoto({
   );
 }
 
-function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   useEffect(() => {
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -132,6 +132,9 @@ function BottleSheet({
   const [note, setNote] = useState<string | null>(readLabels ? null : "Fill in the details below.");
   const [matchId, setMatchId] = useState<number | null>(null);
   const [matchName, setMatchName] = useState("");
+  const [existing, setExisting] = useState<{ id: number; brand: string | null }[]>([]);
+  /** null = another bottle; a bottle id = a new photo of that bottle. */
+  const [replaceId, setReplaceId] = useState<number | null>(null);
   const [f, setF] = useState({ brand: "", name: "", category: "spirit", abv: "" });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -149,6 +152,12 @@ function BottleSheet({
         setF({ brand: b.brand, name: b.name, category: b.category, abv: b.abv != null ? String(b.abv) : "" });
         setMatchId(b.matchId);
         setMatchName(b.matchId ? b.name : "");
+        setExisting(b.matchId ? (b.existing ?? []) : []);
+        // Same brand as a bottle we already have? Most likely a new photo of it.
+        const same = (b.existing ?? []).find(
+          (e) => e.brand && b.brand && e.brand.toLowerCase() === b.brand.toLowerCase(),
+        );
+        setReplaceId(same?.id ?? null);
         setNote(b.matchId ? null : "Check the details, then save.");
       })
       .catch(() => live && setNote("Couldn't read that one. Fill it in below."))
@@ -163,7 +172,12 @@ function BottleSheet({
     setError(null);
     try {
       await saveBottleFromPhoto(
-        { ...f, matchId: matchId ? String(matchId) : "", name: matchId ? matchName : f.name },
+        {
+          ...f,
+          matchId: matchId ? String(matchId) : "",
+          replaceBottleId: matchId && replaceId ? String(replaceId) : "",
+          name: matchId ? matchName : f.name,
+        },
         shot.blob,
       );
       router.refresh();
@@ -198,11 +212,39 @@ function BottleSheet({
           type="button"
           onClick={() => {
             setMatchId(null);
+            setReplaceId(null);
             setF((v) => ({ ...v, name: "" }));
             setNote("Adding it as a new bottle. What do recipes call it?");
           }} className="-mt-1 self-start text-[14px] text-lounge-muted underline underline-offset-4">
           Not that one? Add it as a new bottle
         </button>
+      ) : null}
+      {matchId && existing.length > 0 ? (
+        <div role="radiogroup" aria-label="Which bottle is this?" className="flex flex-col gap-2">
+          <span className={label}>We already have {existing.length === 1 ? "one" : existing.length}. Is this…</span>
+          {[{ id: null as number | null, text: "Another bottle" }, ...existing.map((e, n) => ({ id: e.id as number | null, text: `A new photo of ${e.brand || `bottle ${n + 1}`}` }))].map((o) => (
+            <button
+              key={o.id ?? "new"}
+              type="button"
+              role="radio"
+              aria-checked={replaceId === o.id}
+              onClick={() => setReplaceId(o.id)}
+              className={`flex min-h-12 items-center gap-3 rounded-[12px] border px-3.5 text-left text-[15px] ${
+                replaceId === o.id ? "border-lounge-gold text-lounge-text" : "border-lounge-line text-lounge-muted"
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`flex size-5 flex-none items-center justify-center rounded-full border-[1.5px] ${
+                  replaceId === o.id ? "border-lounge-gold" : "border-lounge-line"
+                }`}
+              >
+                {replaceId === o.id ? <span className="size-2.5 rounded-full bg-lounge-gold" /> : null}
+              </span>
+              <span className="min-w-0 truncate">{o.text}</span>
+            </button>
+          ))}
+        </div>
       ) : null}
       <fieldset disabled={reading || saving} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1.5">

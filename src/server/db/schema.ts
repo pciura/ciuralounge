@@ -37,10 +37,27 @@ export const ingredients = sqliteTable("ingredients", {
   inStock: integer("in_stock", { mode: "boolean" }).notNull().default(false),
   low: integer("low", { mode: "boolean" }).notNull().default(false),
   notes: text("notes"),
-  /** The bottle we actually own, e.g. "Espolòn Blanco" for "Blanco tequila". */
+  /** Unused since bottles got their own table (kept so old data stays readable). */
   brand: text("brand"),
-  /** One photo of the bottle: the stored file's base name (sizes are derived). */
+  /** Unused since bottles got their own table. */
   photo: text("photo"),
+});
+
+/**
+ * The actual bottles on our shelf. An ingredient ("Triple sec") can have several:
+ * two brands, or a backup of the same one. It's in stock while any bottle is left.
+ */
+export const bottles = sqliteTable("bottles", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  ingredientId: integer("ingredient_id")
+    .notNull()
+    .references(() => ingredients.id, { onDelete: "cascade" }),
+  /** What the label says, e.g. "DeKuyper Triple Sec". */
+  brand: text("brand"),
+  /** One photo: the stored file's base name (sizes are derived). */
+  photo: text("photo"),
+  low: integer("low", { mode: "boolean" }).notNull().default(false),
+  createdAt: createdAt(),
 });
 
 export const glasses = sqliteTable("glasses", {
@@ -142,3 +159,53 @@ export const ratings = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.tastingId, t.userId] })],
 );
+
+/**
+ * House-made syrups and juices ("prep"): made in a batch and kept in a bottle.
+ * Amounts are for one base batch that yields `yieldMl`; the screen scales them to fill our bottle.
+ */
+export const preps = sqliteTable("preps", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull().unique(),
+  /** One line under the name, e.g. "1 : 1 sugar and water". */
+  summary: text("summary"),
+  /** The bar ingredient this makes (marked in stock when we make a batch). */
+  ingredientId: integer("ingredient_id").references(() => ingredients.id, { onDelete: "set null" }),
+  yieldMl: real("yield_ml").notNull(),
+  /** Steps, one per line. */
+  method: text("method").notNull(),
+  /** How long it keeps in the fridge, in days. */
+  keepsDays: integer("keeps_days"),
+  notes: text("notes"),
+  source: text("source"),
+  sourceUrl: text("source_url"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  /** Open scaled to fill our bottle (true), or at one base batch (false, e.g. saline in a dropper). */
+  fillsBottle: integer("fills_bottle", { mode: "boolean" }).notNull().default(true),
+  /** Last time we made a batch (YYYY-MM-DD). */
+  madeOn: text("made_on"),
+});
+
+export const PREP_MEASURES = ["g", "ml", "each"] as const;
+
+export const prepItems = sqliteTable("prep_items", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  prepId: integer("prep_id")
+    .notNull()
+    .references(() => preps.id, { onDelete: "cascade" }),
+  label: text("label").notNull(),
+  /** Amount for one base batch, in grams, millilitres, or a count. */
+  amount: real("amount").notNull(),
+  measure: text("measure", { enum: PREP_MEASURES }).notNull(),
+  /** Grams per US cup, so weighed items can also be shown in cups (sugar 200, honey 340). */
+  gramsPerCup: real("grams_per_cup"),
+  note: text("note"),
+  sortOrder: integer("sort_order").notNull().default(0),
+});
+
+/** Small app settings, e.g. the size of our syrup bottles. */
+export const settings = sqliteTable("settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+});

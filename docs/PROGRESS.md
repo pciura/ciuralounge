@@ -24,8 +24,12 @@
 - "Add a bottle by photo": Claude (claude-opus-5-5, low effort, structured output) reads the label: brand, the generic name recipes use, category, ABV, and which bar item it is. Matching bottle gets the brand and photo; otherwise it is added as new. "Add a glass by photo" recognises the glass type. Off unless ANTHROPIC_API_KEY is set (Paul chose this over typing or local OCR).
 - New columns: ingredients.brand, ingredients.photo, glasses.photo (migration 0001). sharp and @anthropic-ai/sdk are now runtime dependencies.
 
+## Done (2026-12-09 evening, Paul's requests)
+- Syrups & juices (Recipes tab → "Syrups & juices"): simple, rich simple, demerara, honey, agave, grenadine, super juice (Brian Tasch's pseudo lime/lemon via Steve the Bartender), saline (BAD BIRDY, 20%). Each scales to ½ / 1 / 2 of our bottle (setting, default 2½ cups = 591 ml) or the recipe as written, in grams/ml plus cups. "We made a batch today" dates it (keeps-until shown) and marks the bar ingredient in stock. Tables preps, prep_items, settings (migration 0002).
+- Separate bottles (Paul chose 2026-12-09): table bottles (migration 0003 moved each ingredient's brand/photo into one bottle; ingredients.brand/photo are now unused). An ingredient is in stock while any bottle is left; Low on the row = every bottle low. Scanning a match adds another bottle by default, or replaces the photo of a same-brand bottle.
+- Label key: HomeHearth's ANTHROPIC_API_KEY copied into linux01's .env (Paul chose).
+
 ## Next
-- Put an Anthropic API key in linux01's .env (Paul).
 - Step 3: recipes.
 - Recipe "Make it" mode (Paul 2026-12-09): ingredients and measures on one screen while mixing.
 

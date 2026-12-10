@@ -12,6 +12,8 @@ services:
     restart: unless-stopped
     environment:
       APP_URL: ${APP_URL:-}
+      # Household time zone, for "made today" dates.
+      TZ: ${TZ:-America/New_York}
       # Optional: lets Claude read bottle labels from photos. Empty = off.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     # Localhost only. Phones reach it through `tailscale serve` (HTTPS on the tailnet).

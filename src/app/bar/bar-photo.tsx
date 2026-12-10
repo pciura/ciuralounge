@@ -87,28 +87,26 @@ export function useBarPhoto(kind: BarPhotoKind, id: number, name: string, photo:
   return { activate, busy, error, fileInput, viewer };
 }
 
-/** 44 px thumbnail for a bottle row. */
-export function BottleThumb({ id, name, photo }: { id: number; name: string; photo: string | null }) {
-  const p = useBarPhoto("bottle", id, name, photo);
+/** Small square photo of a bottle, or a dashed camera box when there's none. */
+export function Thumb({ photo, size = 44, busy = false, badge }: { photo: string | null; size?: number; busy?: boolean; badge?: number }) {
   return (
-    <>
-      <button
-        type="button"
-        onClick={p.activate}
-        aria-label={photo ? `View photo of ${name}` : `Take a photo of ${name}`}
-        className={`relative flex size-11 flex-none items-center justify-center overflow-hidden rounded-[10px] ${
-          photo ? "bg-lounge-bg" : "border border-dashed border-lounge-line text-lounge-muted/80"
-        } ${p.busy ? "animate-pulse" : ""}`}
-      >
-        {photo ? (
-          // eslint-disable-next-line @next/next/no-img-element -- 200 px WebP thumbnail
-          <img src={photoSrc(photo, "th")} alt="" width={44} height={44} loading="lazy" className="size-full object-cover" />
-        ) : (
-          <Icon name="camera" size={20} />
-        )}
-      </button>
-      {p.fileInput}
-      {p.viewer}
-    </>
+    <span
+      style={{ width: size, height: size }}
+      className={`relative flex flex-none items-center justify-center rounded-[10px] ${
+        photo ? "bg-lounge-bg" : "border border-dashed border-lounge-line text-lounge-muted/80"
+      } ${busy ? "animate-pulse" : ""}`}
+    >
+      {photo ? (
+        // eslint-disable-next-line @next/next/no-img-element -- 200 px WebP thumbnail
+        <img src={photoSrc(photo, "th")} alt="" width={size} height={size} loading="lazy" className="size-full rounded-[10px] object-cover" />
+      ) : (
+        <Icon name="camera" size={20} />
+      )}
+      {badge && badge > 1 ? (
+        <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-lounge-gold px-1 text-[11px] font-bold text-lounge-bg">
+          {badge}
+        </span>
+      ) : null}
+    </span>
   );
 }

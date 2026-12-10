@@ -9,11 +9,15 @@ describe("database", () => {
       .all()
       .map((r) => (r as { name: string }).name);
     expect(tables).toEqual([
+      "bottles",
       "glasses",
       "ingredients",
+      "prep_items",
+      "preps",
       "ratings",
       "recipe_ingredients",
       "recipes",
+      "settings",
       "substitutes",
       "tastings",
       "users",
