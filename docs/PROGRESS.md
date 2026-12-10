@@ -86,6 +86,9 @@
 ## Done (House Rules doorman, Paul 2026-12-10, picked mockup option B)
 - The first time the app opens each bar night (until 5 AM) on a phone, a full-screen House Rules sign greets you (open 9 PM to 1 AM, last call 12:45; three drinks a guest; nobody drives home). Come On In closes it; remembered per phone in localStorage. The sign also sits at the bottom of Our Bar (Bottles). Wording in src/components/house-rules.tsx.
 
+## Done (bar photo tap, Paul 2026-12-10)
+- Our Bar: tapping a bottle's photo opens it full screen (caption = brand; "All N Bottles" opens the bottles sheet when there are several). Tapping the name keeps the old behaviour (sheet, or in/out when untracked). No photo yet: the camera box still takes one.
+
 ## Next
 - Taste dots (Paul 2026-12-10): sweet/sour/bitter/... colored dots on lists and chips on the card, filters; mockup first.
 - Step 8: Paul's favorite recipes.

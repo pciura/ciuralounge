@@ -2,6 +2,8 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import { Icon } from "@/components/icons";
+import { PhotoViewer } from "@/components/photo-viewer";
+import { photoSrc } from "@/lib/photo-upload";
 import { toggleLow, toggleStock } from "./actions";
 import { Thumb, useBarPhoto } from "./bar-photo";
 import { BottlesSheet } from "./bottles-sheet";
@@ -92,6 +94,8 @@ function Row({
   const tracked = i.bottles.length > 0;
   // With no bottles yet, the camera adds the first one (with its photo).
   const camera = useBarPhoto("ingredient", i.id, i.name, null);
+  const [viewing, setViewing] = useState(false);
+  const first = i.bottles[0];
   const d = detail(i);
   const anyLow = tracked ? i.bottles.some((b) => b.low) : i.low;
   return (
@@ -118,13 +122,35 @@ function Row({
       </button>
       <button
         type="button"
-        onClick={tracked ? onOpen : camera.activate}
-        aria-label={tracked ? `Our ${i.name} bottles` : `Take a photo of ${i.name}`}
+        onClick={first?.photo ? () => setViewing(true) : tracked ? onOpen : camera.activate}
+        aria-label={first?.photo ? `Photo of our ${i.name}` : tracked ? `Our ${i.name} bottles` : `Take a photo of ${i.name}`}
         className="flex-none"
       >
         <Thumb photo={i.bottles[0]?.photo ?? null} busy={camera.busy} badge={i.bottles.length} />
       </button>
       {camera.fileInput}
+      {viewing && first?.photo ? (
+        <PhotoViewer
+          src={photoSrc(first.photo, "full")}
+          alt={`Photo of ${first.brand ?? i.name}`}
+          caption={first.brand ?? i.name}
+          onClose={() => setViewing(false)}
+          actions={
+            i.bottles.length > 1 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setViewing(false);
+                  onOpen();
+                }}
+                className="flex h-10 flex-none items-center rounded-full border border-lounge-line px-4 text-[14px] font-semibold whitespace-nowrap text-lounge-text"
+              >
+                All {i.bottles.length} Bottles
+              </button>
+            ) : undefined
+          }
+        />
+      ) : null}
       <button
         type="button"
         aria-pressed={anyLow}
