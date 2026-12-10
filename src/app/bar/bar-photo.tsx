@@ -16,11 +16,14 @@ const pill =
 export function useBarPhoto(kind: BarPhotoKind, id: number, name: string, photo: string | null) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
+  const library = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const pick = () => input.current?.click();
+  /** Choose an existing photo from the phone's library instead of the camera. */
+  const pickLibrary = () => library.current?.click();
   const onFile = async (file: File | undefined) => {
     if (!file) return;
     setBusy(true);
@@ -34,6 +37,7 @@ export function useBarPhoto(kind: BarPhotoKind, id: number, name: string, photo:
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";
+      if (library.current) library.current.value = "";
     }
   };
   const remove = async () => {
@@ -50,14 +54,10 @@ export function useBarPhoto(kind: BarPhotoKind, id: number, name: string, photo:
   };
 
   const fileInput = (
-    <input
-      ref={input}
-      type="file"
-      accept="image/*"
-      capture="environment"
-      className="hidden"
-      onChange={(e) => onFile(e.target.files?.[0])}
-    />
+    <>
+      <input ref={input} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+      <input ref={library} type="file" accept="image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+    </>
   );
 
   const viewer =
@@ -72,9 +72,13 @@ export function useBarPhoto(kind: BarPhotoKind, id: number, name: string, photo:
             <button type="button" onClick={remove} disabled={busy} aria-label="Remove photo" className={`${pill} px-3`}>
               <Icon name="trash" size={18} />
             </button>
+            <button type="button" onClick={pickLibrary} disabled={busy} className={pill}>
+              <Icon name="gallery" size={18} />
+              Photos
+            </button>
             <button type="button" onClick={pick} disabled={busy} className={pill}>
               <Icon name="camera" size={18} />
-              {busy ? "Saving…" : "New photo"}
+              {busy ? "Saving…" : "Camera"}
             </button>
           </>
         }
@@ -84,7 +88,7 @@ export function useBarPhoto(kind: BarPhotoKind, id: number, name: string, photo:
   /** Tap: view the photo if there is one, otherwise take one. */
   const activate = () => (photo ? setOpen(true) : pick());
 
-  return { activate, busy, error, fileInput, viewer };
+  return { activate, pick, pickLibrary, busy, error, fileInput, viewer };
 }
 
 /** Small square photo of a bottle, or a dashed camera box when there's none. */

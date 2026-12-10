@@ -89,6 +89,9 @@
 ## Done (bar photo tap, Paul 2026-12-10)
 - Our Bar: tapping a bottle's photo opens it full screen (caption = brand; "All N Bottles" opens the bottles sheet when there are several). Tapping the name keeps the old behaviour (sheet, or in/out when untracked). No photo yet: the camera box still takes one.
 
+## Done (photo from library, Paul 2026-12-10)
+- Drink card with no photo: "Take Photo" and "From Photos" buttons (second file input without `capture`, so iPhone offers the photo library). Full-screen viewer (drinks, bottles, glasses) now has Photos + Camera to replace; caption sits above the buttons.
+
 ## Next
 - Taste dots (Paul 2026-12-10): sweet/sour/bitter/... colored dots on lists and chips on the card, filters; mockup first.
 - Step 8: Paul's favorite recipes.

@@ -4,6 +4,9 @@ import { glassIcon, Icon } from "@/components/icons";
 import { photoSrc } from "@/lib/photo-upload";
 import { useBarPhoto } from "../../bar/bar-photo";
 
+const heroPill =
+  "flex h-10 items-center gap-1.5 rounded-full border border-lounge-line bg-lounge-bg/80 px-3.5 text-[14px] font-semibold whitespace-nowrap text-lounge-text backdrop-blur";
+
 /** The big picture at the top of a recipe: our photo of the drink, or its glass icon with a camera button. */
 export function DrinkHero({ id, name, photo, glass, children }: { id: number; name: string; photo: string | null; glass: string | null; children?: React.ReactNode }) {
   const p = useBarPhoto("drink", id, name, photo);
@@ -23,14 +26,16 @@ export function DrinkHero({ id, name, photo, glass, children }: { id: number; na
         )}
       </button>
       {!photo ? (
-        <button
-          type="button"
-          onClick={p.activate}
-          className="absolute bottom-2.5 left-1/2 flex h-10 -translate-x-1/2 items-center gap-1.5 rounded-full border border-lounge-line bg-lounge-bg/80 px-4 text-[14px] font-semibold whitespace-nowrap text-lounge-text backdrop-blur"
-        >
-          <Icon name="camera" size={18} />
-          {p.busy ? "Saving…" : "Add Our Photo"}
-        </button>
+        <div className="absolute bottom-2.5 left-1/2 flex -translate-x-1/2 gap-2">
+          <button type="button" onClick={p.pick} disabled={p.busy} className={heroPill}>
+            <Icon name="camera" size={18} />
+            {p.busy ? "Saving…" : "Take Photo"}
+          </button>
+          <button type="button" onClick={p.pickLibrary} disabled={p.busy} className={heroPill}>
+            <Icon name="gallery" size={18} />
+            From Photos
+          </button>
+        </div>
       ) : null}
       {p.error && !photo ? <p className="absolute top-2.5 left-2.5 text-[13px] text-lounge-amber">{p.error}</p> : null}
       {children}

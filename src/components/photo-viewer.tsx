@@ -41,9 +41,9 @@ export function PhotoViewer({
         <img src={src} alt={alt} className="absolute inset-0 size-full object-contain" />
       </button>
       {caption || actions ? (
-        <div className="flex flex-none items-center gap-3 px-5 py-4">
-          {caption ? <p className="min-w-0 flex-1 truncate text-[15px] font-semibold text-lounge-text">{caption}</p> : null}
-          {actions}
+        <div className="flex flex-none flex-col gap-3 px-5 py-4">
+          {caption ? <p className="truncate text-center text-[15px] font-semibold text-lounge-text">{caption}</p> : null}
+          {actions ? <div className="flex items-center justify-center gap-2.5">{actions}</div> : null}
         </div>
       ) : null}
     </div>,
