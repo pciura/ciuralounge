@@ -69,6 +69,10 @@
 - On a recipe card, tap an ingredient: "Add a swap" (pick any bar ingredient, optional note, "Works both ways") and Edit → Remove (built-in or ours). Server: `addSwap`, `removeSwap`, `swapPickList` in `src/server/makeable.ts`. Swaps apply to every recipe.
 - Backups: Paul chose server + Synology NAS (BACKUP_PATH=/mnt/homehearth-backup/ciuralounge on linux01).
 
+## Done (Title Case, Paul 2026-12-10)
+- Names of things are in Title Case: ingredients, glasses, syrups/juices, drinks (`titleCase` in `src/lib/title-case.ts`; small words like "in", "de" stay small; capitals typed are never lowered). Existing databases are renamed once on start (settings key `names_titlecased`); new names are title-cased when saved. Page titles, tabs and main buttons too; sentences stay sentence case.
+- Ingredient lineups in lists show whole names only (a second name that doesn't fit is dropped, never cut).
+
 ## Next
 - Taste dots (Paul 2026-12-10): sweet/sour/bitter/... colored dots on lists and chips on the card, filters; mockup first.
 - Step 8: Paul's favorite recipes.

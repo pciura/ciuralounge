@@ -53,7 +53,7 @@ export const STARTER_RECIPES: StarterRecipe[] = [
     items: [
       { name: "Gin", amount: 1, unit: "oz" },
       { name: "Campari", amount: 1, unit: "oz" },
-      { name: "Sweet vermouth", amount: 1, unit: "oz" },
+      { name: "Sweet Vermouth", amount: 1, unit: "oz" },
     ],
   },
   {
@@ -75,10 +75,10 @@ export const STARTER_RECIPES: StarterRecipe[] = [
       "Strain into the glass and add the lime wheel.",
     ],
     items: [
-      { name: "Blanco tequila", amount: 2, unit: "oz" },
-      { name: "Lime juice", amount: 1, unit: "oz" },
+      { name: "Blanco Tequila", amount: 2, unit: "oz" },
+      { name: "Lime Juice", amount: 1, unit: "oz" },
       { name: "Cointreau", amount: 0.75, unit: "oz" },
-      { name: "Agave syrup", amount: 0.25, unit: "oz" },
+      { name: "Agave Syrup", amount: 0.25, unit: "oz" },
     ],
   },
   {
@@ -100,10 +100,10 @@ export const STARTER_RECIPES: StarterRecipe[] = [
       "Top with grapefruit soda, stir gently once and add the wedge.",
     ],
     items: [
-      { name: "Blanco tequila", amount: 2, unit: "oz" },
-      { name: "Lime juice", amount: 0.5, unit: "oz" },
+      { name: "Blanco Tequila", amount: 2, unit: "oz" },
+      { name: "Lime Juice", amount: 0.5, unit: "oz" },
       { name: "Salt", amount: 1, unit: "pinch" },
-      { name: "Grapefruit soda", amount: 4, unit: "top" },
+      { name: "Grapefruit Soda", amount: 4, unit: "top" },
     ],
   },
   {
@@ -125,9 +125,9 @@ export const STARTER_RECIPES: StarterRecipe[] = [
     ],
     items: [
       { name: "Vodka", amount: 2, unit: "oz" },
-      { name: "Triple sec", amount: 0.75, unit: "oz" },
-      { name: "Lemon juice", amount: 0.75, unit: "oz" },
-      { name: "Simple syrup", amount: 0.5, unit: "oz" },
+      { name: "Triple Sec", amount: 0.75, unit: "oz" },
+      { name: "Lemon Juice", amount: 0.75, unit: "oz" },
+      { name: "Simple Syrup", amount: 0.5, unit: "oz" },
     ],
   },
   {
@@ -149,8 +149,8 @@ export const STARTER_RECIPES: StarterRecipe[] = [
     ],
     items: [
       { name: "Bourbon", amount: 2, unit: "oz", note: "or rye" },
-      { name: "Demerara syrup", amount: 0.25, unit: "oz" },
-      { name: "Angostura bitters", amount: 2, unit: "dash" },
+      { name: "Demerara Syrup", amount: 0.25, unit: "oz" },
+      { name: "Angostura Bitters", amount: 2, unit: "dash" },
     ],
   },
   {
@@ -171,9 +171,9 @@ export const STARTER_RECIPES: StarterRecipe[] = [
       "Strain into a chilled glass and add the cherry.",
     ],
     items: [
-      { name: "Rye whiskey", amount: 2, unit: "oz" },
-      { name: "Sweet vermouth", amount: 1, unit: "oz" },
-      { name: "Angostura bitters", amount: 2, unit: "dash" },
+      { name: "Rye Whiskey", amount: 2, unit: "oz" },
+      { name: "Sweet Vermouth", amount: 1, unit: "oz" },
+      { name: "Angostura Bitters", amount: 2, unit: "dash" },
     ],
   },
   {
@@ -194,9 +194,9 @@ export const STARTER_RECIPES: StarterRecipe[] = [
       "Add the lime wheel.",
     ],
     items: [
-      { name: "White rum", amount: 2, unit: "oz" },
-      { name: "Lime juice", amount: 1, unit: "oz" },
-      { name: "Simple syrup", amount: 0.75, unit: "oz" },
+      { name: "White Rum", amount: 2, unit: "oz" },
+      { name: "Lime Juice", amount: 1, unit: "oz" },
+      { name: "Simple Syrup", amount: 0.75, unit: "oz" },
     ],
   },
   {
@@ -218,15 +218,15 @@ export const STARTER_RECIPES: StarterRecipe[] = [
     ],
     items: [
       { name: "Bourbon", amount: 2, unit: "oz" },
-      { name: "Lemon juice", amount: 0.75, unit: "oz" },
-      { name: "Simple syrup", amount: 0.75, unit: "oz" },
-      { name: "Egg white", amount: 0.5, unit: "oz", optional: true },
+      { name: "Lemon Juice", amount: 0.75, unit: "oz" },
+      { name: "Simple Syrup", amount: 0.75, unit: "oz" },
+      { name: "Egg White", amount: 0.5, unit: "oz", optional: true },
     ],
   },
   {
     name: "Moscow Mule",
     tastes: "bubbly,sour",
-    glass: "Copper mug",
+    glass: "Copper Mug",
     method: "built",
     ice: "crushed",
     rim: "none",
@@ -242,8 +242,8 @@ export const STARTER_RECIPES: StarterRecipe[] = [
     ],
     items: [
       { name: "Vodka", amount: 2, unit: "oz" },
-      { name: "Lime juice", amount: 0.5, unit: "oz" },
-      { name: "Ginger beer", amount: 4, unit: "oz" },
+      { name: "Lime Juice", amount: 0.5, unit: "oz" },
+      { name: "Ginger Beer", amount: 4, unit: "oz" },
     ],
   },
   {
@@ -264,11 +264,11 @@ export const STARTER_RECIPES: StarterRecipe[] = [
       "Top with soda water and add the mint sprig.",
     ],
     items: [
-      { name: "White rum", amount: 2, unit: "oz" },
-      { name: "Lime juice", amount: 0.75, unit: "oz" },
-      { name: "Simple syrup", amount: 0.75, unit: "oz" },
-      { name: "Fresh mint", amount: 8, unit: "each", note: "leaves" },
-      { name: "Soda water", amount: 2, unit: "top" },
+      { name: "White Rum", amount: 2, unit: "oz" },
+      { name: "Lime Juice", amount: 0.75, unit: "oz" },
+      { name: "Simple Syrup", amount: 0.75, unit: "oz" },
+      { name: "Fresh Mint", amount: 8, unit: "each", note: "leaves" },
+      { name: "Soda Water", amount: 2, unit: "top" },
     ],
   },
   {
@@ -289,10 +289,10 @@ export const STARTER_RECIPES: StarterRecipe[] = [
       "Express the orange twist over the top.",
     ],
     items: [
-      { name: "Citrus vodka", amount: 1.5, unit: "oz" },
+      { name: "Citrus Vodka", amount: 1.5, unit: "oz" },
       { name: "Cointreau", amount: 0.75, unit: "oz" },
-      { name: "Lime juice", amount: 0.5, unit: "oz" },
-      { name: "Cranberry juice", amount: 0.75, unit: "oz" },
+      { name: "Lime Juice", amount: 0.5, unit: "oz" },
+      { name: "Cranberry Juice", amount: 0.75, unit: "oz" },
     ],
   },
   {
@@ -315,7 +315,7 @@ export const STARTER_RECIPES: StarterRecipe[] = [
     items: [
       { name: "Prosecco", amount: 3, unit: "oz" },
       { name: "Aperol", amount: 2, unit: "oz" },
-      { name: "Soda water", amount: 1, unit: "oz" },
+      { name: "Soda Water", amount: 1, unit: "oz" },
     ],
   },
   {
@@ -338,8 +338,8 @@ export const STARTER_RECIPES: StarterRecipe[] = [
     items: [
       { name: "Vodka", amount: 2, unit: "oz" },
       { name: "Espresso", amount: 1, unit: "oz" },
-      { name: "Coffee liqueur", amount: 0.5, unit: "oz" },
-      { name: "Simple syrup", amount: 0.25, unit: "oz" },
+      { name: "Coffee Liqueur", amount: 0.5, unit: "oz" },
+      { name: "Simple Syrup", amount: 0.25, unit: "oz" },
     ],
   },
   {
@@ -361,8 +361,8 @@ export const STARTER_RECIPES: StarterRecipe[] = [
     ],
     items: [
       { name: "Gin", amount: 1, unit: "oz" },
-      { name: "Lemon juice", amount: 0.5, unit: "oz" },
-      { name: "Simple syrup", amount: 0.5, unit: "oz" },
+      { name: "Lemon Juice", amount: 0.5, unit: "oz" },
+      { name: "Simple Syrup", amount: 0.5, unit: "oz" },
       { name: "Champagne", amount: 2, unit: "top" },
     ],
   },
@@ -384,9 +384,9 @@ export const STARTER_RECIPES: StarterRecipe[] = [
       "Add the mint sprig and a spent lime shell.",
     ],
     items: [
-      { name: "Aged rum", amount: 2, unit: "oz" },
-      { name: "Lime juice", amount: 0.75, unit: "oz" },
-      { name: "Orange curaçao", amount: 0.5, unit: "oz" },
+      { name: "Aged Rum", amount: 2, unit: "oz" },
+      { name: "Lime Juice", amount: 0.75, unit: "oz" },
+      { name: "Orange Curaçao", amount: 0.5, unit: "oz" },
       { name: "Orgeat", amount: 0.5, unit: "oz" },
     ],
   },

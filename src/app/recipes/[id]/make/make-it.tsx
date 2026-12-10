@@ -215,7 +215,7 @@ export function MakeIt({
             href={rate}
             className="flex h-12 w-[104px] flex-none items-center justify-center rounded-full bg-lounge-gold font-display text-[17px] font-semibold text-lounge-bg"
           >
-            Rate it
+            Rate It
           </Link>
         </footer>
       </div>

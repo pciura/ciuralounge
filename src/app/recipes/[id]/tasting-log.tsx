@@ -20,7 +20,7 @@ export function TastingLog({ recipeId, log, avgs, me }: { recipeId: number; log:
         <h2 className="eyebrow">Tasting log</h2>
         <Link href={`/recipes/${recipeId}/rate`} className="flex h-9 items-center gap-1 text-[15px] font-semibold text-lounge-gold">
           <Icon name="plus" size={16} />
-          Log one
+          Log One
         </Link>
       </div>
       {avgs.length ? (
@@ -49,7 +49,7 @@ export function TastingLog({ recipeId, log, avgs, me }: { recipeId: number; log:
         </ul>
       ) : (
         <p className="rounded-[14px] border border-lounge-line bg-lounge-surface p-4 text-[15px] leading-relaxed text-lounge-muted">
-          Nothing logged yet. After you make it, tap &ldquo;Rate it&rdquo; in Make it mode, or &ldquo;Log one&rdquo; here.
+          Nothing logged yet. After you make it, tap &ldquo;Rate It&rdquo; in Make It mode, or &ldquo;Log One&rdquo; here.
         </p>
       )}
     </section>
@@ -142,7 +142,7 @@ function Entry({ t, me }: { t: Tasting; me: number | null }) {
         <div className="flex items-center justify-between border-t border-lounge-line pt-2">
           <button type="button" onClick={() => setEditing(true)} className="flex h-9 items-center gap-1.5 text-[15px] font-semibold text-lounge-gold">
             <Icon name="star" size={16} />
-            {mine ? "Change my rating" : "Add my rating"}
+            {mine ? "Change My Rating" : "Add My Rating"}
           </button>
           <button type="button" onClick={() => setConfirm(true)} aria-label="Remove this entry" className="-mr-1.5 flex size-9 items-center justify-center text-lounge-muted">
             <Icon name="trash" size={18} />

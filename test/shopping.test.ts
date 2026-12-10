@@ -18,20 +18,20 @@ beforeEach(() => {
 
 describe("shopping list", () => {
   it("puts the bottle that unlocks the most drinks first and sends house-made ones to 'make'", () => {
-    stock("Gin", "Campari", "Rye whiskey", "Bourbon", "Angostura bitters", "Demerara syrup");
+    stock("Gin", "Campari", "Rye Whiskey", "Bourbon", "Angostura Bitters", "Demerara Syrup");
     const list = shoppingList(db);
-    expect(list.buy[0]!.name).toBe("Sweet vermouth");
+    expect(list.buy[0]!.name).toBe("Sweet Vermouth");
     expect(list.buy[0]!.unlocks.sort()).toEqual(["Manhattan", "Negroni"]);
-    expect(list.buy.map((i) => i.name)).not.toContain("Simple syrup");
-    expect(list.make.map((i) => i.name)).toEqual(expect.arrayContaining(["Simple syrup", "Lime juice"]));
-    expect(list.make.find((i) => i.name === "Lime juice")!.prepSlug).toBe("pseudo-lime-juice");
+    expect(list.buy.map((i) => i.name)).not.toContain("Simple Syrup");
+    expect(list.make.map((i) => i.name)).toEqual(expect.arrayContaining(["Simple Syrup", "Lime Juice"]));
+    expect(list.make.find((i) => i.name === "Lime Juice")!.prepSlug).toBe("pseudo-lime-juice");
   });
 
   it("notes when a swap already covers something, and lists low bottles", () => {
     stock("Vodka");
     setLow(id("Vodka"), true, db);
     const list = shoppingList(db);
-    expect(list.buy.find((i) => i.name === "Blanco tequila")!.coveredBy).toBe("Vodka");
+    expect(list.buy.find((i) => i.name === "Blanco Tequila")!.coveredBy).toBe("Vodka");
     expect(list.low.map((i) => i.name)).toEqual(["Vodka"]);
   });
 
@@ -46,7 +46,7 @@ describe("suggestions", () => {
     const names = similarTo(recipe("Daiquiri"), 4, db).map((s) => s.a.recipe.name);
     expect(names).toContain("Mojito");
     expect(names).not.toContain("Daiquiri");
-    stock("Gin", "Lemon juice", "Simple syrup", "Champagne");
+    stock("Gin", "Lemon Juice", "Simple Syrup", "Champagne");
     expect(similarTo(recipe("Lemon Drop"), 4, db)[0]!.a.recipe.name).toBe("French 75");
   });
 
@@ -54,7 +54,7 @@ describe("suggestions", () => {
     const [paul] = listPeople(db);
     expect(becauseYouLiked(3, db)).toEqual([]);
     logTasting({ recipeId: recipe("Daiquiri"), madeBy: paul!.id, ratedBy: paul!.id, madeOn: "2026-12-09", stars: 5, note: null }, db);
-    stock("White rum", "Lime juice", "Simple syrup", "Fresh mint", "Soda water");
+    stock("White Rum", "Lime Juice", "Simple Syrup", "Fresh Mint", "Soda Water");
     const s = becauseYouLiked(3, db);
     expect(s.map((x) => x.a.recipe.name)).toContain("Mojito");
     expect(s[0]!.reason).toBe("Like the Daiquiri");

@@ -15,7 +15,7 @@ export default async function WhoPage() {
   return (
     <div className="flex flex-col gap-5">
       <Wordmark />
-      <PageTitle title="Who's mixing?" />
+      <PageTitle title="Who's Mixing?" />
       <p className="text-[15px] leading-relaxed text-lounge-muted">
         This phone remembers who you are, so your ratings and notes go under your name. Tap the other name to switch.
       </p>
@@ -32,7 +32,7 @@ export default async function WhoPage() {
           failed={Boolean(b.error)}
         />
         <a href="/api/export" download className="flex h-11 items-center justify-center rounded-full border border-lounge-gold text-[15px] font-semibold text-lounge-gold">
-          Download everything (JSON)
+          Download Everything (JSON)
         </a>
       </section>
     </div>

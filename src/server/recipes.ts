@@ -3,6 +3,7 @@ import { getDb, type Db } from "./db";
 import { glasses, ICE, INGREDIENT_CATEGORIES, ingredients, METHODS, recipeIngredients, recipes, RIMS, UNITS } from "./db/schema";
 import { drinkStrength, isMocktail, type Method, type Strength, type Unit } from "@/lib/drink";
 import { parseTastes, type TasteKey } from "@/lib/tastes";
+import { titleCase } from "@/lib/title-case";
 
 const db = (d?: Db) => d ?? getDb().db;
 
@@ -237,14 +238,16 @@ const oneOf = <T extends string>(list: readonly T[], v: unknown, fallback: T): T
 export function cleanRecipe(raw: unknown): { ok: true; recipe: RecipeInput; lines: LineInput[] } | { ok: false; error: string } {
   if (!raw || typeof raw !== "object") return { ok: false, error: "Nothing to save." };
   const r = raw as Record<string, unknown>;
-  const name = text(r.name, 60);
-  if (!name) return { ok: false, error: "Give the drink a name." };
+  const rawName = text(r.name, 60);
+  if (!rawName) return { ok: false, error: "Give the drink a name." };
+  const name = titleCase(rawName);
   const rawLines = Array.isArray(r.lines) ? r.lines.slice(0, 20) : [];
   const lines: LineInput[] = [];
   const seen = new Set<string>();
   for (const l of rawLines as Record<string, unknown>[]) {
-    const lineName = text(l?.name, 60);
-    if (!lineName) continue;
+    const typed = text(l?.name, 60);
+    if (!typed) continue;
+    const lineName = titleCase(typed);
     const key = lineName.toLowerCase();
     if (seen.has(key)) return { ok: false, error: `${lineName} is listed twice.` };
     seen.add(key);

@@ -1,3 +1,4 @@
+import { titleCase } from "@/lib/title-case";
 import { asc, eq } from "drizzle-orm";
 import { getDb, type Db } from "./db";
 import { bottles, glasses, ingredients, INGREDIENT_CATEGORIES } from "./db/schema";
@@ -109,7 +110,7 @@ export function addIngredient(
   input: { name: string; category: string; abv: number | null },
   d?: Db,
 ): AddResult {
-  const name = input.name.trim().replace(/\s+/g, " ");
+  const name = titleCase(input.name.trim().replace(/\s+/g, " "));
   if (!name) return { ok: false, error: "Give it a name." };
   if (name.length > 60) return { ok: false, error: "That name is too long." };
   if (!(INGREDIENT_CATEGORIES as readonly string[]).includes(input.category))

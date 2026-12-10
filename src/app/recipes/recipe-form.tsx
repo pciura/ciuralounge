@@ -39,7 +39,7 @@ const ICE_CHOICES: [string, string][] = [
   ["none", "Up"],
   ["cubes", "Cubes"],
   ["crushed", "Crushed"],
-  ["large cube", "Big cube"],
+  ["large cube", "Big Cube"],
   ["sphere", "Sphere"],
 ];
 const RIM_CHOICES: [string, string, IconName][] = [

@@ -17,7 +17,7 @@ export default function NewRecipePage() {
         <Icon name="back" size={16} />
         Cocktails
       </Link>
-      <PageTitle title="New recipe" />
+      <PageTitle title="New Recipe" />
       <RecipeForm
         glasses={glasses}
         bar={ingredients}

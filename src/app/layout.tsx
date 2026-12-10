@@ -50,7 +50,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           ) : (
             <div className="flex flex-col gap-5">
               <Wordmark />
-              <PageTitle title="Who's mixing?" />
+              <PageTitle title="Who's Mixing?" />
               <p className="text-[15px] leading-relaxed text-lounge-muted">
                 Tap your name. This phone remembers it, so your ratings and notes go under your name.
               </p>

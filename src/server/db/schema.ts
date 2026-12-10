@@ -44,7 +44,7 @@ export const ingredients = sqliteTable("ingredients", {
 });
 
 /**
- * The actual bottles on our shelf. An ingredient ("Triple sec") can have several:
+ * The actual bottles on our shelf. An ingredient ("Triple Sec") can have several:
  * two brands, or a backup of the same one. It's in stock while any bottle is left.
  */
 export const bottles = sqliteTable("bottles", {

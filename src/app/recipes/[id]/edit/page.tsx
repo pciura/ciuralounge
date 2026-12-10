@@ -21,7 +21,7 @@ export default async function EditRecipePage({ params }: { params: Promise<{ id:
         <Icon name="back" size={16} />
         {r.name}
       </Link>
-      <PageTitle title="Edit recipe" />
+      <PageTitle title="Edit Recipe" />
       <RecipeForm glasses={glasses} bar={ingredients} value={r} />
     </div>
   );

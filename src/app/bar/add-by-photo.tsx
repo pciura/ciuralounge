@@ -47,7 +47,7 @@ export function AddByPhoto({
         className="flex h-12 items-center justify-center gap-2 rounded-full border border-lounge-gold text-[16px] font-semibold text-lounge-gold"
       >
         <Icon name="camera" size={20} />
-        {kind === "bottle" ? "Add a bottle by photo" : "Add a glass by photo"}
+        {kind === "bottle" ? "Add a Bottle by Photo" : "Add a Glass by Photo"}
       </button>
       <input
         ref={input}
@@ -189,7 +189,7 @@ function BottleSheet({
   };
 
   return (
-    <Sheet title="Add a bottle" onClose={onClose}>
+    <Sheet title="Add a Bottle" onClose={onClose}>
       <Preview
         url={shot.url}
         status={
@@ -345,7 +345,7 @@ function GlassSheet({
   };
 
   return (
-    <Sheet title="Add a glass" onClose={onClose}>
+    <Sheet title="Add a Glass" onClose={onClose}>
       <Preview url={shot.url} status={reading ? <Reading what="Looking at the glass…" /> : note} />
       <label className="flex flex-col gap-1.5">
         <span className={label}>Glass</span>

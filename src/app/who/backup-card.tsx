@@ -32,7 +32,7 @@ export function BackupCard({ when, size, places, failed }: { when: string | null
         }
         className="flex h-11 items-center justify-center rounded-full border border-lounge-line text-[15px] font-semibold text-lounge-text disabled:opacity-60"
       >
-        {pending ? "Backing up…" : "Back up now"}
+        {pending ? "Backing up…" : "Back Up Now"}
       </button>
     </div>
   );

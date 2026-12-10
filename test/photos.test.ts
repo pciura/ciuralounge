@@ -50,17 +50,17 @@ describe("photos", () => {
   });
 
   it("tracks each bottle: low only when every bottle is low, out when the last is finished", () => {
-    const ts = find("Triple sec");
+    const ts = find("Triple Sec");
     const a = addBottle(ts.id, { brand: "DeKuyper Triple Sec" }, db)!;
     const b = addBottle(ts.id, { brand: "Gran Gala" }, db)!;
     setBottleLow(a, true, db);
-    expect(find("Triple sec")).toMatchObject({ inStock: true, low: false });
+    expect(find("Triple Sec")).toMatchObject({ inStock: true, low: false });
     setBottleLow(b, true, db);
-    expect(find("Triple sec").low).toBe(true);
+    expect(find("Triple Sec").low).toBe(true);
     expect(finishBottle(a, db)).toEqual({ found: true, photo: null });
-    expect(find("Triple sec")).toMatchObject({ inStock: true, low: true });
+    expect(find("Triple Sec")).toMatchObject({ inStock: true, low: true });
     finishBottle(b, db);
-    expect(find("Triple sec")).toMatchObject({ inStock: false, low: false, bottles: [] });
+    expect(find("Triple Sec")).toMatchObject({ inStock: false, low: false, bottles: [] });
   });
 
   it("a glass photo marks it owned", () => {
@@ -72,21 +72,21 @@ describe("photos", () => {
 
 describe("saving a bottle from a photo", () => {
   it("a match adds another bottle instead of replacing the first", () => {
-    const ts = find("Triple sec");
+    const ts = find("Triple Sec");
     const first = saveBottle({ matchId: ts.id, name: "x", category: "liqueur", abv: 15, brand: " DeKuyper  Triple Sec " }, db);
     const second = saveBottle({ matchId: ts.id, name: "x", category: "liqueur", abv: null, brand: "Gran Gala" }, db);
     expect(first.ok && second.ok).toBe(true);
-    expect(find("Triple sec").bottles.map((b) => b.brand)).toEqual(["DeKuyper Triple Sec", "Gran Gala"]);
-    expect(find("Triple sec").abv).toBe(15);
+    expect(find("Triple Sec").bottles.map((b) => b.brand)).toEqual(["DeKuyper Triple Sec", "Gran Gala"]);
+    expect(find("Triple Sec").abv).toBe(15);
   });
 
   it("can instead re-photograph a bottle we already track", () => {
-    const ts = find("Triple sec");
+    const ts = find("Triple Sec");
     const r = saveBottle({ matchId: ts.id, name: "x", category: "liqueur", abv: null, brand: "Gran Gala" }, db);
     if (!r.ok) throw new Error(r.error);
     const again = saveBottle({ matchId: ts.id, replaceBottleId: r.bottleId, name: "x", category: "liqueur", abv: null, brand: "" }, db);
     expect(again).toMatchObject({ ok: true, bottleId: r.bottleId });
-    expect(find("Triple sec").bottles).toHaveLength(1);
+    expect(find("Triple Sec").bottles).toHaveLength(1);
   });
 
   it("adds a new kind with its first bottle when nothing matches", () => {
@@ -97,14 +97,14 @@ describe("saving a bottle from a photo", () => {
 });
 
 describe("label answers", () => {
-  const names = ["Blanco tequila", "Gin"];
+  const names = ["Blanco Tequila", "Gin"];
   it("keeps a real match and tidies values", () => {
     expect(parseBottle({ brand: "Espolòn", name: "Tequila", category: "spirit", abv: 40, match: "blanco TEQUILA" }, names)).toEqual({
       brand: "Espolòn",
-      name: "Blanco tequila",
+      name: "Blanco Tequila",
       category: "spirit",
       abv: 40,
-      match: "Blanco tequila",
+      match: "Blanco Tequila",
     });
   });
   it("drops made-up matches, odd categories and impossible strengths", () => {

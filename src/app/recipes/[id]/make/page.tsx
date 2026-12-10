@@ -44,7 +44,7 @@ export default async function MakePage({ params, searchParams }: Props) {
         amount: l.amount,
         unit: l.unit,
         optional: l.optional,
-        note: [l.swappedFrom ? `for ${l.swappedFrom.name.toLowerCase()}` : null, l.note].filter(Boolean).join(" · ") || null,
+        note: [l.swappedFrom ? `for ${l.swappedFrom.name}` : null, l.note].filter(Boolean).join(" · ") || null,
       }))}
       steps={r.steps}
     />

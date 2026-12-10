@@ -28,7 +28,7 @@ export function BottlesSheet({ item, onClose }: { item: Item; onClose: () => voi
         className="flex h-12 items-center justify-center gap-2 rounded-full border border-lounge-gold text-[16px] font-semibold text-lounge-gold disabled:opacity-60"
       >
         <Icon name="camera" size={20} />
-        {add.busy ? "Saving…" : "Add another bottle"}
+        {add.busy ? "Saving…" : "Add Another Bottle"}
       </button>
       {add.fileInput}
       {add.error ? <p role="alert" className="text-[14px] text-lounge-amber">{add.error}</p> : null}

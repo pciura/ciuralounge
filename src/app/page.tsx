@@ -21,7 +21,7 @@ export default function MakeNowPage() {
   return (
     <div className="flex flex-col gap-5">
       <Logo />
-      <PageTitle center eyebrow="Good evening. The bar is open." title="What can we make tonight?" />
+      <PageTitle center eyebrow="Good evening. The bar is open." title="What Can We Make Tonight?" />
       <BatchBanner />
       <BackupBanner />
 
@@ -93,7 +93,7 @@ export default function MakeNowPage() {
           {away.map((g) => (
             <div key={g.id} className="flex flex-col gap-2">
               <p className="flex items-baseline justify-between gap-3 px-1">
-                <span className="min-w-0 truncate text-[16px] font-semibold text-lounge-text">Get {g.name.toLowerCase()}</span>
+                <span className="min-w-0 truncate text-[16px] font-semibold text-lounge-text">Get {g.name}</span>
                 <span className="flex-none text-[13px] text-lounge-muted">
                   {g.recipes.length === 1 ? "unlocks 1 drink" : `unlocks ${g.recipes.length} drinks`}
                 </span>

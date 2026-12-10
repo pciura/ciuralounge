@@ -30,9 +30,9 @@ const WATER = (ml: number, note?: string): Item => ({ label: "Water", amount: ml
 export const STARTER_PREPS: StarterPrep[] = [
   {
     slug: "simple-syrup",
-    name: "Simple syrup",
+    name: "Simple Syrup",
     summary: "1 : 1 sugar and water, by weight",
-    makes: { name: "Simple syrup", category: "syrup" },
+    makes: { name: "Simple Syrup", category: "syrup" },
     yieldMl: 326,
     keepsDays: 30,
     method: [
@@ -44,9 +44,9 @@ export const STARTER_PREPS: StarterPrep[] = [
   },
   {
     slug: "rich-simple-syrup",
-    name: "Rich simple syrup",
+    name: "Rich Simple Syrup",
     summary: "2 : 1 sugar and water, by weight",
-    makes: { name: "Rich simple syrup", category: "syrup" },
+    makes: { name: "Rich Simple Syrup", category: "syrup" },
     yieldMl: 452,
     keepsDays: 90,
     method: [
@@ -59,9 +59,9 @@ export const STARTER_PREPS: StarterPrep[] = [
   },
   {
     slug: "demerara-syrup",
-    name: "Demerara syrup",
+    name: "Demerara Syrup",
     summary: "2 : 1 demerara sugar and water",
-    makes: { name: "Demerara syrup", category: "syrup" },
+    makes: { name: "Demerara Syrup", category: "syrup" },
     yieldMl: 452,
     keepsDays: 90,
     method: [
@@ -74,9 +74,9 @@ export const STARTER_PREPS: StarterPrep[] = [
   },
   {
     slug: "honey-syrup",
-    name: "Honey syrup",
+    name: "Honey Syrup",
     summary: "1 : 1 honey and warm water",
-    makes: { name: "Honey syrup", category: "syrup" },
+    makes: { name: "Honey Syrup", category: "syrup" },
     yieldMl: 475,
     keepsDays: 30,
     method: [
@@ -89,9 +89,9 @@ export const STARTER_PREPS: StarterPrep[] = [
   },
   {
     slug: "agave-syrup",
-    name: "Agave syrup",
+    name: "Agave Syrup",
     summary: "1 : 1 agave nectar and water",
-    makes: { name: "Agave syrup", category: "syrup" },
+    makes: { name: "Agave Syrup", category: "syrup" },
     yieldMl: 475,
     keepsDays: 30,
     method: ["Stir the agave nectar into room-temperature water until combined.", "Bottle and refrigerate."],
@@ -120,9 +120,9 @@ export const STARTER_PREPS: StarterPrep[] = [
   },
   {
     slug: "pseudo-lime-juice",
-    name: "Super juice (pseudo lime)",
+    name: "Super Juice (Pseudo Lime)",
     summary: "Tastes like fresh lime juice",
-    makes: { name: "Lime juice", category: "juice" },
+    makes: { name: "Lime Juice", category: "juice" },
     yieldMl: 540,
     keepsDays: 7,
     method: [
@@ -146,9 +146,9 @@ export const STARTER_PREPS: StarterPrep[] = [
   },
   {
     slug: "pseudo-lemon-juice",
-    name: "Super juice (pseudo lemon)",
+    name: "Super Juice (Pseudo Lemon)",
     summary: "Tastes like fresh lemon juice",
-    makes: { name: "Lemon juice", category: "juice" },
+    makes: { name: "Lemon Juice", category: "juice" },
     yieldMl: 540,
     keepsDays: 7,
     method: [
@@ -172,9 +172,9 @@ export const STARTER_PREPS: StarterPrep[] = [
   },
   {
     slug: "saline-solution",
-    name: "Saline solution",
+    name: "Saline Solution",
     summary: "20% salt solution, for a few drops per drink",
-    makes: { name: "Saline solution", category: "other" },
+    makes: { name: "Saline Solution", category: "other" },
     yieldMl: 107,
     keepsDays: 30,
     fillsBottle: false,

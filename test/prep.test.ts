@@ -15,7 +15,7 @@ describe("house recipes", () => {
   it("seeds the syrups and juices, each linked to a bar ingredient", () => {
     expect(listPreps(db).map((p) => p.slug)).toEqual(STARTER_PREPS.map((p) => p.slug));
     const lime = getPrep("pseudo-lime-juice", db)!;
-    expect(lime.makes).toBe("Lime juice");
+    expect(lime.makes).toBe("Lime Juice");
     expect(lime.items.map((i) => [i.label, i.amount])).toEqual([
       ["Lime peel", 30],
       ["White sugar", 30],
@@ -37,7 +37,7 @@ describe("house recipes", () => {
   it("making a batch dates it and puts it in stock", () => {
     expect(markMade("honey-syrup", "2026-12-09", db)).toBe(true);
     expect(getPrep("honey-syrup", db)!.madeOn).toBe("2026-12-09");
-    const honey = listBar(db).flatMap((g) => g.items).find((i) => i.name === "Honey syrup")!;
+    const honey = listBar(db).flatMap((g) => g.items).find((i) => i.name === "Honey Syrup")!;
     expect(honey.inStock).toBe(true);
     expect(markMade("nope", "2026-12-09", db)).toBe(false);
   });
@@ -87,14 +87,14 @@ describe("batch expiry", () => {
     expect(dueBatches("2026-12-10", 2, db).map((p) => p.slug)).toEqual(["pseudo-lime-juice"]);
     clearMade("pseudo-lime-juice", db);
     expect(dueBatches("2026-12-10", 2, db)).toEqual([]);
-    expect(listBar(db).flatMap((g) => g.items).find((i) => i.name === "Lime juice")!.inStock).toBe(false);
+    expect(listBar(db).flatMap((g) => g.items).find((i) => i.name === "Lime Juice")!.inStock).toBe(false);
   });
 
   it("writes a calendar with an all-day event and alerts per batch", async () => {
     const { batchCalendar } = await import("@/lib/ics");
-    const ics = batchCalendar([{ slug: "honey-syrup", name: "Honey syrup", madeOn: "2026-12-09", keepsDays: 30 }], "https://x.ts.net:8443", "20261210T000000Z");
+    const ics = batchCalendar([{ slug: "honey-syrup", name: "Honey Syrup", madeOn: "2026-12-09", keepsDays: 30 }], "https://x.ts.net:8443", "20261210T000000Z");
     expect(ics).toContain("DTSTART;VALUE=DATE:20270108");
-    expect(ics).toContain("SUMMARY:Fresh batch: Honey syrup");
+    expect(ics).toContain("SUMMARY:Fresh batch: Honey Syrup");
     expect(ics.match(/BEGIN:VALARM/g)).toHaveLength(2);
     expect(ics.split("\r\n").every((l) => Buffer.byteLength(l) <= 75)).toBe(true);
     expect(calendarToken(db)).toBe(calendarToken(db));

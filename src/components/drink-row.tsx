@@ -48,7 +48,19 @@ export function DrinkRow({
               </span>
             ) : null}
           </span>
-          <span className={`truncate text-[13px] ${subTone === "gold" ? "text-lounge-gold" : "text-lounge-muted"}`}>{sub}</span>
+          {sub.includes(" · ") ? (
+            // An ingredient lineup: whole names only. One that doesn't fit drops to a hidden second line.
+            <span className="flex h-[1lh] flex-wrap overflow-hidden text-[13px] text-lounge-muted">
+              {sub.split(" · ").map((part, i) => (
+                <span key={i} className={i ? "whitespace-nowrap" : "max-w-full truncate"}>
+                  {i ? <>&nbsp;·&nbsp;</> : null}
+                  {part}
+                </span>
+              ))}
+            </span>
+          ) : (
+            <span className={`truncate text-[13px] ${subTone === "gold" ? "text-lounge-gold" : "text-lounge-muted"}`}>{sub}</span>
+          )}
         </span>
         <span className="flex flex-none flex-col items-center gap-1.5">
           <StrengthBadge label={strength} />

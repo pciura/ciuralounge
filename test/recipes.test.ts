@@ -47,7 +47,7 @@ describe("starter classics", () => {
 
   it("does not count optional egg white as missing", () => {
     const sour = getRecipe(listRecipes(db).find((r) => r.name === "Whiskey Sour")!.id, db)!;
-    expect(sour.lines.find((l) => l.name === "Egg white")!.optional).toBe(true);
+    expect(sour.lines.find((l) => l.name === "Egg White")!.optional).toBe(true);
     expect(listRecipes(db).find((r) => r.name === "Whiskey Sour")!.missing).toBe(3);
   });
 
@@ -158,7 +158,7 @@ describe("adding and editing recipes", () => {
       { name: "bourbon", amount: 0.75, unit: "oz" },
       { name: "Aperol", amount: 0.75, unit: "oz" },
       { name: "Amaro Nonino", amount: 0.75, unit: "oz", category: "liqueur", abv: 35 },
-      { name: "Lemon juice", amount: 0.75, unit: "oz" },
+      { name: "Lemon Juice", amount: 0.75, unit: "oz" },
       { name: "", amount: null, unit: "oz" },
     ],
     ...over,
@@ -170,7 +170,7 @@ describe("adding and editing recipes", () => {
     const saved = saveRecipe(null, c.recipe, c.lines, null, db);
     if (!saved.ok) throw new Error(saved.error);
     const r = getRecipe(saved.id, db)!;
-    expect(r.lines.map((l) => l.name)).toEqual(["Bourbon", "Aperol", "Amaro Nonino", "Lemon juice"]);
+    expect(r.lines.map((l) => l.name)).toEqual(["Bourbon", "Aperol", "Amaro Nonino", "Lemon Juice"]);
     expect(r.steps).toEqual(["Shake with ice.", "Strain into a coupe."]);
     expect(r.rimNote).toBeNull();
     const amaro = r.lines.find((l) => l.name === "Amaro Nonino")!;
@@ -185,7 +185,7 @@ describe("adding and editing recipes", () => {
     if (!c.ok) throw new Error(c.error);
     expect(saveRecipe(negroni.id, c.recipe, c.lines, null, db).ok).toBe(true);
     const r = getRecipe(negroni.id, db)!;
-    expect(r.lines.map((l) => l.name)).toEqual(["Sweet vermouth", "Campari", "Gin"]);
+    expect(r.lines.map((l) => l.name)).toEqual(["Sweet Vermouth", "Campari", "Gin"]);
     expect(r.garnish).toBe("Orange slice");
     expect(r.about).toContain("Florence");
   });
@@ -194,10 +194,10 @@ describe("adding and editing recipes", () => {
     expect(cleanRecipe(form({ name: " " }))).toEqual({ ok: false, error: "Give the drink a name." });
     expect(cleanRecipe(form({ lines: [] }))).toEqual({ ok: false, error: "Add at least one ingredient." });
     const twice = cleanRecipe(form({ lines: [{ name: "Gin", amount: 1, unit: "oz" }, { name: "gin", amount: 1, unit: "oz" }] }));
-    expect(twice).toEqual({ ok: false, error: "gin is listed twice." });
+    expect(twice).toEqual({ ok: false, error: "Gin is listed twice." });
     const c = cleanRecipe(form({ name: "negroni" }));
     if (!c.ok) throw new Error(c.error);
-    expect(saveRecipe(null, c.recipe, c.lines, null, db)).toEqual({ ok: false, error: "There's already a drink called negroni." });
+    expect(saveRecipe(null, c.recipe, c.lines, null, db)).toEqual({ ok: false, error: "There's already a drink called Negroni." });
   });
 
   it("deletes a recipe but keeps the bar", () => {

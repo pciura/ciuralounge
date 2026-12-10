@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import type { Db } from "./index";
 import { glasses, ingredients, prepItems, preps, recipeIngredients, recipes, settings, substitutes, users } from "./schema";
 import { STARTER_MOCKTAILS } from "./mocktail-data";
+import { titleCase } from "@/lib/title-case";
 import { STARTER_PREPS } from "./prep-data";
 import { STARTER_RECIPES, type StarterRecipe } from "./recipe-data";
 import { STARTER_SWAPS } from "./swap-data";
@@ -20,6 +21,7 @@ export function seedIfEmpty(db: Db): void {
     if (count(preps) === 0) seedPreps(tx as unknown as Db);
     if (count(recipes) === 0) seedRecipes(tx as unknown as Db, STARTER_RECIPES);
     seedMocktailsOnce(tx as unknown as Db);
+    titleCaseNamesOnce(tx as unknown as Db);
     if (count(substitutes) === 0) seedSwaps(tx as unknown as Db);
     if (count(users) === 0)
       tx.insert(users)
@@ -39,6 +41,26 @@ function ingredientIds(db: Db): Map<string, number> {
       .all()
       .map((r) => [r.name.toLowerCase(), r.id]),
   );
+}
+
+/**
+ * Paul asked (2026-12-10) for names in Title Case: "Blanco tequila" → "Blanco Tequila".
+ * Done once for everything already saved; new names are title-cased as they're saved.
+ * A name whose new spelling is already taken is left as it is.
+ */
+function titleCaseNamesOnce(db: Db): void {
+  if (db.select().from(settings).where(sql`${settings.key} = 'names_titlecased'`).get()) return;
+  for (const table of [ingredients, glasses, preps, recipes] as const) {
+    const rows = db.select({ id: table.id, name: table.name }).from(table).all();
+    const taken = new Set(rows.map((r) => r.name));
+    for (const r of rows) {
+      const name = titleCase(r.name);
+      if (name === r.name || taken.has(name)) continue;
+      db.update(table).set({ name }).where(sql`${table.id} = ${r.id}`).run();
+      taken.add(name);
+    }
+  }
+  db.insert(settings).values({ key: "names_titlecased", value: new Date().toISOString() }).run();
 }
 
 /**

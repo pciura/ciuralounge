@@ -148,7 +148,7 @@ export const ICE_LABEL: Record<string, string> = {
   none: "Up",
   cubes: "Cubes",
   crushed: "Crushed",
-  "large cube": "Large cube",
+  "large cube": "Large Cube",
   sphere: "Sphere",
 };
 

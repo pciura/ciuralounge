@@ -86,7 +86,7 @@ export function CocktailList({ recipes, kind }: { recipes: RecipeSummary[]; kind
         className="flex h-12 items-center justify-center gap-1.5 rounded-full border border-dashed border-lounge-line text-[16px] font-semibold text-lounge-gold"
       >
         <Icon name="plus" size={18} />
-        {kind === "mocktail" ? "Add a mocktail" : "Add a recipe"}
+        {kind === "mocktail" ? "Add a Mocktail" : "Add a Recipe"}
       </Link>
     </div>
   );

@@ -116,7 +116,7 @@ export function RecipeMeasures({
           const m = formatMeasure(l.amount, l.unit, servings, units);
           const canSwap = !l.inStock && l.swaps.some((s) => s.inStock);
           const sub = [
-            l.swappedFrom ? `for ${l.swappedFrom.name.toLowerCase()}` : null,
+            l.swappedFrom ? `for ${l.swappedFrom.name}` : null,
             l.note,
             l.optional ? "optional" : null,
             l.inStock ? null : canSwap ? "not in the bar · swap it" : "not in the bar",
@@ -161,7 +161,7 @@ export function RecipeMeasures({
         className="mt-2 flex h-[52px] items-center justify-center gap-2 rounded-full bg-lounge-gold font-display text-[17px] font-semibold text-lounge-bg"
       >
         <Icon name={method} size={22} />
-        {servings > 1 ? `Make ${servings}` : "Make it"}
+        {servings > 1 ? `Make ${servings}` : "Make It"}
       </Link>
 
       {open ? <LineSheet key={open.id} recipeId={id} line={open} pairs={pairs} elsewhere={elsewhere} pickList={pickList} onClose={() => setOpenId(null)} /> : null}
@@ -207,13 +207,13 @@ function LineSheet({
   return (
     <Sheet title={l.name} onClose={onClose}>
       <p className="-mt-2 text-[15px] text-lounge-muted">
-        {l.swappedFrom ? `Standing in for ${l.swappedFrom.name.toLowerCase()}. ` : ""}
+        {l.swappedFrom ? `Standing in for ${l.swappedFrom.name}. ` : ""}
         {l.inStock ? (l.bottles > 1 ? `In the bar: ${l.bottles} bottles.` : "In the bar.") : "Not in the bar."}
       </p>
 
       {l.swappedFrom ? (
         <Link href={`/recipes/${recipeId}${query(others)}`} replace onClick={onClose} className="flex h-11 items-center justify-center rounded-full border border-lounge-line text-[15px] font-semibold text-lounge-gold">
-          Use {l.swappedFrom.name.toLowerCase()} again
+          Use {l.swappedFrom.name} again
         </Link>
       ) : null}
 
@@ -221,7 +221,7 @@ function LineSheet({
         confirming ? (
           <div className="flex flex-col gap-2.5 rounded-[14px] border border-lounge-amber p-3.5">
             <p className="text-[15px] text-lounge-text">
-              Mark {l.name.toLowerCase()} as out?
+              Mark {l.name} as out?
               {l.bottles ? ` ${l.bottles === 1 ? "Its bottle" : `All ${l.bottles} bottles`} will count as finished, like in the Bar.` : ""}
             </p>
             <div className="grid grid-cols-2 gap-2.5">
@@ -300,7 +300,7 @@ function LineSheet({
             className="flex h-11 items-center justify-center gap-1.5 rounded-full border border-dashed border-lounge-line text-[15px] font-semibold text-lounge-gold"
           >
             <Icon name="plus" size={16} />
-            Add a swap
+            Add a Swap
           </button>
         )}
       </div>
@@ -373,7 +373,7 @@ function AddSwap({ fromId, fromName, choices, onDone }: { fromId: number; fromNa
     });
   return (
     <div className="flex flex-col gap-2.5 rounded-[14px] border border-lounge-line bg-lounge-bg p-3.5">
-      <p className="truncate text-[15px] text-lounge-text">Out of {fromName.toLowerCase()}? Use…</p>
+      <p className="truncate text-[15px] text-lounge-text">Out of {fromName}? Use…</p>
       <select value={toId} onChange={(e) => setToId(e.target.value)} aria-label="Stand-in ingredient" className={field}>
         <option value="">Pick an ingredient</option>
         {CATEGORIES.map(([cat, label]) => {
@@ -413,7 +413,7 @@ function AddSwap({ fromId, fromName, choices, onDone }: { fromId: number; fromNa
           Cancel
         </button>
         <button type="button" disabled={!toId || pending} onClick={save} className="h-11 rounded-full bg-lounge-gold text-[15px] font-bold text-lounge-bg disabled:opacity-50">
-          {pending ? "Saving…" : "Save swap"}
+          {pending ? "Saving…" : "Save Swap"}
         </button>
       </div>
     </div>

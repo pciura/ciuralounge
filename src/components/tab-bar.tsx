@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "./icons";
 
 const TABS: { href: string; label: string; icon: IconName }[] = [
-  { href: "/", label: "Make now", icon: "coupe" },
+  { href: "/", label: "Make Now", icon: "coupe" },
   { href: "/recipes", label: "Recipes", icon: "book" },
   { href: "/gallery", label: "Gallery", icon: "gallery" },
   { href: "/bar", label: "Bar", icon: "bottle" },

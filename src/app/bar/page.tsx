@@ -24,7 +24,7 @@ export default async function BarPage({ searchParams }: { searchParams: Promise<
   return (
     <div className="flex flex-col gap-5">
       <Wordmark />
-      <PageTitle title="Our bar" />
+      <PageTitle title="Our Bar" />
       <BatchBanner />
       <Segmented
         label="Bar sections"

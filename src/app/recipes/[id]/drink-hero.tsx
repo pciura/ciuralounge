@@ -29,7 +29,7 @@ export function DrinkHero({ id, name, photo, glass, children }: { id: number; na
           className="absolute bottom-2.5 left-1/2 flex h-10 -translate-x-1/2 items-center gap-1.5 rounded-full border border-lounge-line bg-lounge-bg/80 px-4 text-[14px] font-semibold whitespace-nowrap text-lounge-text backdrop-blur"
         >
           <Icon name="camera" size={18} />
-          {p.busy ? "Saving…" : "Add our photo"}
+          {p.busy ? "Saving…" : "Add Our Photo"}
         </button>
       ) : null}
       {p.error && !photo ? <p className="absolute top-2.5 left-2.5 text-[13px] text-lounge-amber">{p.error}</p> : null}

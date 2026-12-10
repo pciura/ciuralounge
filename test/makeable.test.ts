@@ -16,50 +16,50 @@ beforeEach(() => {
 describe("what can we make", () => {
   it("seeds the built-in swaps both ways", () => {
     const t = swapTable(db);
-    expect(t.get(id("Blanco tequila"))!.map((s) => s.name)).toEqual(["Vodka"]);
-    expect(t.get(id("Lemon juice"))![0]!.name).toBe("Lime juice");
-    expect(t.get(id("Simple syrup"))!.map((s) => s.name)).toContain("Rich simple syrup");
+    expect(t.get(id("Blanco Tequila"))!.map((s) => s.name)).toEqual(["Vodka"]);
+    expect(t.get(id("Lemon Juice"))![0]!.name).toBe("Lime Juice");
+    expect(t.get(id("Simple Syrup"))!.map((s) => s.name)).toContain("Rich Simple Syrup");
   });
 
   it("knows ready, with a swap, and one bottle away", () => {
-    stock("Vodka", "Lime juice", "Cointreau", "Agave syrup");
+    stock("Vodka", "Lime Juice", "Cointreau", "Agave Syrup");
     const marg = status("Margarita");
     expect(marg.status).toBe("swap");
-    expect(marg.swaps).toEqual([expect.objectContaining({ fromName: "Blanco tequila", toName: "Vodka" })]);
-    stock("Blanco tequila");
+    expect(marg.swaps).toEqual([expect.objectContaining({ fromName: "Blanco Tequila", toName: "Vodka" })]);
+    stock("Blanco Tequila");
     expect(status("Margarita").status).toBe("ready");
     expect(status("Moscow Mule").status).toBe("oneAway");
-    expect(status("Moscow Mule").missing.map((m) => m.name)).toEqual(["Ginger beer"]);
+    expect(status("Moscow Mule").missing.map((m) => m.name)).toEqual(["Ginger Beer"]);
   });
 
   it("uses swaps that are on hand, but never one the drink already has", () => {
-    stock("Gin", "Lemon juice", "Simple syrup", "Prosecco");
+    stock("Gin", "Lemon Juice", "Simple Syrup", "Prosecco");
     expect(status("French 75").swaps.map((s) => s.toName)).toEqual(["Prosecco"]);
-    stock("Rye whiskey", "Demerara syrup", "Angostura bitters");
-    expect(status("Old Fashioned").swaps[0]!.toName).toBe("Rye whiskey");
+    stock("Rye Whiskey", "Demerara Syrup", "Angostura Bitters");
+    expect(status("Old Fashioned").swaps[0]!.toName).toBe("Rye Whiskey");
     // Lemon Drop: no triple sec, so Cointreau stands in.
-    stock("Cointreau", "Lemon juice", "Simple syrup", "Vodka");
+    stock("Cointreau", "Lemon Juice", "Simple Syrup", "Vodka");
     expect(status("Lemon Drop").swaps.map((s) => s.toName)).toEqual(["Cointreau"]);
     // Cosmopolitan already has Cointreau, so a triple sec swap can't point back at it.
     setInStock(id("Cointreau"), false, db);
-    stock("Triple sec", "Citrus vodka", "Lime juice", "Cranberry juice");
-    expect(status("Cosmopolitan").swaps.map((s) => s.toName)).toEqual(["Triple sec"]);
+    stock("Triple Sec", "Citrus Vodka", "Lime Juice", "Cranberry Juice");
+    expect(status("Cosmopolitan").swaps.map((s) => s.toName)).toEqual(["Triple Sec"]);
   });
 
   it("groups one-bottle-away drinks by the bottle that unlocks the most", () => {
-    stock("Vodka", "Lime juice", "White rum", "Simple syrup", "Lemon juice", "Gin");
+    stock("Vodka", "Lime Juice", "White Rum", "Simple Syrup", "Lemon Juice", "Gin");
     const groups = oneBottleAway(availability(db));
     expect(groups.length).toBeGreaterThan(0);
     for (let i = 1; i < groups.length; i++) expect(groups[i - 1]!.recipes.length).toBeGreaterThanOrEqual(groups[i]!.recipes.length);
-    expect(groups.find((g) => g.name === "Ginger beer")!.recipes.map((r) => r.recipe.name)).toContain("Moscow Mule");
+    expect(groups.find((g) => g.name === "Ginger Beer")!.recipes.map((r) => r.recipe.name)).toContain("Moscow Mule");
   });
 
   it("applies a swap to the recipe card and its strength", () => {
     const marg = listRecipes(db).find((r) => r.name === "Margarita")!;
-    const pairs = parseSwapParam(swapParam([{ fromId: id("Blanco tequila"), toId: id("Vodka") }]), db);
+    const pairs = parseSwapParam(swapParam([{ fromId: id("Blanco Tequila"), toId: id("Vodka") }]), db);
     const r = applySwaps(getRecipe(marg.id, db)!, pairs, db);
     expect(r.lines[0]!.name).toBe("Vodka");
-    expect(r.lines[0]!.swappedFrom!.name).toBe("Blanco tequila");
+    expect(r.lines[0]!.swappedFrom!.name).toBe("Blanco Tequila");
     expect(parseSwapParam("abc,1-1,999-1", db)).toEqual([]);
   });
 
@@ -76,13 +76,13 @@ describe("our own swaps", () => {
   it("adds a swap both ways, updates its note, and removes one direction", () => {
     const d = openDb(":memory:").db;
     const ids = new Map(swapPickList(d).map((i) => [i.name, i.id]));
-    const tequila = ids.get("Blanco tequila")!;
+    const tequila = ids.get("Blanco Tequila")!;
     const mezcal = addIngredient({ name: "Mezcal", category: "spirit", abv: 40 }, d);
     expect(mezcal.ok).toBe(true);
     const mez = swapPickList(d).find((i) => i.name === "Mezcal")!.id;
     expect(addSwap({ fromId: tequila, toId: mez, note: "Smoky", bothWays: true }, d)).toEqual({ ok: true });
     expect(swapTable(d).get(tequila)!.map((s) => s.name)).toContain("Mezcal");
-    expect(swapTable(d).get(mez)!.map((s) => s.name)).toEqual(["Blanco tequila"]);
+    expect(swapTable(d).get(mez)!.map((s) => s.name)).toEqual(["Blanco Tequila"]);
     addSwap({ fromId: tequila, toId: mez, note: "Smokier", bothWays: false }, d);
     expect(swapTable(d).get(tequila)!.find((s) => s.name === "Mezcal")!.note).toBe("Smokier");
     expect(removeSwap(mez, tequila, d)).toBe(true);
