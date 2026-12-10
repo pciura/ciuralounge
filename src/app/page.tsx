@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackupBanner } from "@/components/backup-banner";
 import { BatchBanner } from "@/components/batch-banner";
 import { DrinkList, DrinkRow } from "@/components/drink-row";
 import { Logo, PageTitle } from "@/components/page-header";
@@ -19,6 +20,7 @@ export default function MakeNowPage() {
       <Logo />
       <PageTitle center eyebrow="Good evening. The bar is open." title="What can we make tonight?" />
       <BatchBanner />
+      <BackupBanner />
 
       {ready.length + withSwap.length === 0 ? (
         <div className="rounded-[14px] border border-lounge-line bg-lounge-surface p-4 text-[15px] leading-relaxed text-lounge-muted">

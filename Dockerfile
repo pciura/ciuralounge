@@ -29,7 +29,7 @@ COPY --from=build /src/.next/standalone ./
 COPY --from=build /src/.next/static ./.next/static
 COPY --from=build /src/public ./public
 COPY --from=build /src/drizzle ./drizzle
-RUN mkdir -p /data /app/.next/cache && chown node:node /data /app/.next/cache
+RUN mkdir -p /data /backups /app/.next/cache && chown node:node /data /backups /app/.next/cache
 USER node
 EXPOSE 3000
 CMD ["node", "server.js"]

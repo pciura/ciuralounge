@@ -18,3 +18,11 @@ export async function chooseWho(personId: number) {
   });
   revalidatePath("/", "layout");
 }
+
+/** "Back up now" from the Our data card. */
+export async function backupNow(): Promise<{ ok: boolean; error?: string }> {
+  const { runBackup } = await import("@/server/backup");
+  const res = await runBackup();
+  revalidatePath("/", "layout");
+  return res.ok ? { ok: true } : { ok: false, error: "The backup didn't finish. The details are in the server log." };
+}

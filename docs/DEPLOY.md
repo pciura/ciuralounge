@@ -60,3 +60,30 @@ Without a key everything still works; you just type the details yourself.
 Only run `docker compose` commands **from this folder**. Never run `docker system prune` or `docker compose down` anywhere else: other apps on this server must not be touched.
 
 Backups (nightly copy of the database and photos) arrive in build step 7.
+
+## Backups
+
+The app backs itself up once a night after 3 am (household time), and right away the first time it starts.
+Each backup is a consistent copy of the database (SQLite's own backup, safe while the app runs) plus any new photos:
+
+- `/data/backups/` inside the `ciuralounge_data` volume, for quick restores (same disk as the app).
+- `/backups/` in the container, a second place: the host folder in `BACKUP_PATH` (in `.env`, e.g. a folder on the NAS share,
+  writable by uid 1000), or the `ciuralounge_backups` Docker volume if that's empty.
+
+Each place keeps the last 14 nights as `cocktails-YYYY-MM-DD.db` and a `photos/` folder (photo files never change, so
+only new ones are copied). The app's avatar menu (top right, then "Our data") shows the last backup time and size, and has
+**Back up now** and **Download everything (JSON)**. If a backup fails, Make now shows a banner and the server log says why.
+
+### Restore (tested)
+
+1. Pick the copy, e.g. `cocktails-2026-12-09.db`, from either place.
+2. Stop only this app: `cd ~/ciuralounge && docker compose stop app`
+3. Copy it in place of the live database, and the photos back (only missing ones are added):
+   ```sh
+   docker run --rm -v ciuralounge_data:/data -v /PATH/TO/BACKUPS:/b alpine sh -c \
+     'cp /data/cocktails.db /data/cocktails-before-restore.db; rm -f /data/cocktails.db-wal /data/cocktails.db-shm; \
+      cp /b/cocktails-2026-12-09.db /data/cocktails.db; mkdir -p /data/photos; cp -n /b/photos/* /data/photos/; \
+      chown -R 1000:1000 /data'
+   ```
+   For the copy inside the data volume itself, use `/data/backups` instead of `/b` (and skip the second `-v`).
+4. Start it again: `docker compose up -d app`, then open the app and check a few recipes.

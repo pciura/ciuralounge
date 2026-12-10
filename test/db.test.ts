@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { openDb } from "@/server/db";
+import { exportAll } from "@/server/export";
+import { calendarToken } from "@/server/prep";
 
 describe("database", () => {
   it("creates every table from the migrations", () => {
@@ -27,5 +29,18 @@ describe("database", () => {
   it("turns on foreign keys", () => {
     const { sqlite } = openDb(":memory:");
     expect(sqlite.pragma("foreign_keys", { simple: true })).toBe(1);
+  });
+});
+
+describe("export", () => {
+  it("includes every kind of data but not the private calendar link", () => {
+    const { db } = openDb(":memory:");
+    calendarToken(db);
+    const out = exportAll(db);
+    expect(out.recipes.length).toBe(15);
+    expect(out.people.map((p) => p.name)).toEqual(["Paul", "Flendy"]);
+    expect(out.swaps.length).toBeGreaterThan(20);
+    expect(JSON.stringify(out.settings)).not.toContain("calendar_token");
+    expect(JSON.stringify(out.people)).not.toContain("password");
   });
 });

@@ -7,7 +7,7 @@
 4. "Can make now", "one bottle away" and ingredient swaps ("I'm out of this"). ✓
 5. Drink photos (one per drink, optimized) and the tasting log with two-person ratings. ✓
 6. Shopping list, batch scaling, "you might also like", gallery. ✓ (batch scaling and gallery came earlier)
-7. Backups and JSON export.
+7. Backups and JSON export. ✓
 8. Load the 15 starter classics, then Paul's favorites.
 
 ## Done
@@ -56,8 +56,13 @@
 - Shopping tab (src/server/shopping.ts): To buy (out-of-stock ingredients our drinks need; most drinks unlocked first, then not covered by a swap, then most used), Make a batch (ingredients we make ourselves, linking to the house recipe), Running low, Glasses worth getting. Tick = bought: in stock / owned, drops off.
 - "You might also like" on each card and "You might like" on Make now from drinks rated 4+ (src/server/suggest.ts): same spirit 3, same family 2, each other shared ingredient 1; makeable first.
 
+## Done (step 7, 2026-12-10)
+- JSON export: /api/export ("Our data" on the /who page), versioned (src/server/export.ts); leaves out the calendar link.
+- Nightly backups (src/server/backup.ts, started from src/instrumentation.ts): after 3 am household time, SQLite backup API copy + new photos to /data/backups and BACKUP_DIR=/backups (BACKUP_PATH host folder or ciuralounge_backups volume), 14 nights kept; status in settings (backup_at/bytes/error); Back up now; banner on Make now if failed or >2.5 days old. Restore steps in DEPLOY.md.
+
 ## Next
-- Step 7: backups and JSON export.
+- Taste dots (Paul 2026-12-10): sweet/sour/bitter/... colored dots on lists and chips on the card, filters; mockup first.
+- Step 8: Paul's favorite recipes.
 - Adding your own swap pairs (plan says "which you can add to"): not built yet.
 
 ## Open questions
