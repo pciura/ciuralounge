@@ -259,7 +259,12 @@ export const rounds = sqliteTable("rounds", {
     .notNull()
     .references(() => recipes.id, { onDelete: "cascade" }),
   barDay: text("bar_day").notNull(),
-  /** "make": opened Make It for themselves; "request": someone made their request. */
+  /** "make": poured on Make It; "request": someone made their request. */
   source: text("source", { enum: ["make", "request"] }).notNull(),
+  /**
+   * Who drinks it: "u<user id>" or "g1".."g5" for a guest. Then person_id is whose phone poured it.
+   * Older rows have no drinker: person_id was the drinker.
+   */
+  drinker: text("drinker"),
   createdAt: createdAt(),
 });

@@ -5,12 +5,9 @@ import { ICE_ICON, ICE_LABEL, rimText } from "@/lib/drink";
 import { applySwaps, getRecipe } from "@/server/recipes";
 import { parseSwapParam } from "@/server/makeable";
 import { MakeIt } from "./make-it";
-import Link from "next/link";
-import { Icon } from "@/components/icons";
-import { LastCall } from "@/components/last-call";
-import { Wordmark } from "@/components/page-header";
+import { WhoFor, type WhoForState } from "./who-for";
 import { currentPerson } from "@/server/people";
-import { addRound, roundsTonight } from "@/server/rounds";
+import { addRound, defaultDrinker, isDrinkerKey, tonightsTab } from "@/server/rounds";
 
 export const dynamic = "force-dynamic";
 
@@ -31,22 +28,17 @@ export default async function MakePage({ params, searchParams }: Props) {
   if (!base) notFound();
   const sp = await searchParams;
   const r = applySwaps(base, parseSwapParam(sp.swap));
-  // House rules: opening Make It is one of your three cocktails tonight. A drink made from
-  // someone's request was already counted for them.
+  // House rules: each cocktail counts for whoever drinks it (picked on "Who's It For?").
+  // A drink made from someone's request was already counted for them.
   const me = await currentPerson();
-  if (me && !sp.req && !addRound(me.id, r.id, "make")) {
-    return (
-      <div className="flex flex-col gap-5">
-        <Wordmark />
-        <div className="-my-1 flex h-9 items-center">
-          <Link href={`/recipes/${r.id}`} className="flex h-9 items-center gap-1 text-[15px] text-lounge-muted">
-            <Icon name="back" size={16} />
-            {r.name}
-          </Link>
-        </div>
-        <LastCall count={roundsTonight(me.id).length} />
-      </div>
-    );
+  let whoFor: { initial: WhoForState; locked: boolean } | null = null;
+  if (me && !r.mocktail) {
+    if (sp.req && isDrinkerKey(sp.req)) {
+      whoFor = { initial: { roundId: null, selected: sp.req, tab: tonightsTab() }, locked: true };
+    } else {
+      const res = addRound(me.id, r.id, "make", defaultDrinker(me.id));
+      whoFor = { initial: { roundId: res?.id ?? null, selected: res?.drinker ?? null, tab: tonightsTab() }, locked: false };
+    }
   }
   const serves = Number(sp.serves);
   return (
@@ -70,6 +62,7 @@ export default async function MakePage({ params, searchParams }: Props) {
         note: [l.swappedFrom ? `for ${l.swappedFrom.name}` : null, l.note].filter(Boolean).join(" · ") || null,
       }))}
       steps={r.steps}
+      whoFor={whoFor ? <WhoFor recipeId={r.id} initial={whoFor.initial} locked={whoFor.locked} /> : null}
     />
   );
 }

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { openDb, type Db } from "@/server/db";
 import { listRecipes } from "@/server/recipes";
 import { answerRequest, requestDrink, requestsForMe } from "@/server/requests";
-import { addRound, atLimit, mayHave, roundsTonight } from "@/server/rounds";
+import { addRound as add, atLimit, defaultDrinker, drinksTonight, mayHave, roundsTonight, setDrinker, tonightsTab } from "@/server/rounds";
 
 let db: Db;
 const PAUL = 1;
@@ -14,6 +14,8 @@ beforeEach(() => {
   db = openDb(":memory:").db;
 });
 const id = (name: string) => listRecipes(db).find((r) => r.name === name)!.id;
+/** Pours for yourself; true if it counted (or was free). */
+const addRound = (who: number, recipeId: number, source: "make" | "request", d: Db, now: Date) => add(who, recipeId, source, undefined, d, now) !== null;
 
 describe("three drinks a guest", () => {
   it("counts cocktails, not mocktails, and stops at three", () => {
@@ -61,5 +63,22 @@ describe("three drinks a guest", () => {
     const r = requestsForMe(PAUL, db, t(90))[0]!;
     expect(answerRequest(r.id, PAUL, "made", db, t(91))).toBeNull();
     expect(answerRequest(r.id, PAUL, "declined", db, t(92))).toBe(id("Margarita"));
+  });
+
+  it("counts guests and lets the bartender switch who a drink is for", () => {
+    const first = add(PAUL, id("Negroni"), "make", defaultDrinker(PAUL, db, t(0)), db, t(0))!;
+    expect(first.drinker).toBe("u2"); // first drink of the night on Paul's phone starts on Flendy
+    expect(setDrinker(first.id!, "g1", PAUL, db, t(1))).toBe(true);
+    expect(drinksTonight("g1", db, t(2)).map((r) => r.name)).toEqual(["Negroni"]);
+    expect(roundsTonight(FLENDY, db, t(2))).toHaveLength(0);
+    expect(defaultDrinker(PAUL, db, t(3))).toBe("g1"); // the next one starts on whoever got the last one
+    expect(setDrinker(first.id!, "g2", FLENDY, db, t(4))).toBe(false); // not Flendy's pour to move
+    for (const [i, n] of ["Paloma", "Margarita"].entries()) add(PAUL, id(n), "make", "g1", db, t(40 + i * 40));
+    expect(add(PAUL, id("Manhattan"), "make", "g1", db, t(130))).toBeNull();
+    const other = add(PAUL, id("Manhattan"), "make", "g2", db, t(131))!;
+    expect(setDrinker(other.id!, "g1", PAUL, db, t(132))).toBe(false); // Guest 1 has had three
+    const tab = tonightsTab(db, t(133));
+    expect(tab.map((p) => p.key)).toEqual(["u1", "u2", "g1", "g2", "g3", "g4", "g5"]);
+    expect(tab.find((p) => p.key === "g1")).toMatchObject({ name: "Guest 1", count: 3, full: true });
   });
 });

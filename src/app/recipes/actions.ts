@@ -1,11 +1,12 @@
 "use server";
 
+import { addRound, isDrinkerKey, setDrinker, tonightsTab, type Drinker } from "@/server/rounds";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { deletePhoto } from "@/server/photos";
 import { markOut } from "@/server/bar";
 import { addSwap, removeSwap } from "@/server/makeable";
-import { answerRequest, requestDrink, withdrawRequest } from "@/server/requests";
+import { answerRequest, requestDrink, requestsForMe, withdrawRequest } from "@/server/requests";
 import { currentPerson } from "@/server/people";
 import { deleteTasting, logTasting, rateTasting } from "@/server/tastings";
 import { clearMade, markMade, setBottleMl } from "@/server/prep";
@@ -141,13 +142,36 @@ export async function takeBackRequest() {
   revalidatePath("/", "layout");
 }
 
-/** From the banner: on it. Opens Make It for that drink (with swaps, if the bar needs them). */
+/** From the banner: on it. Opens Make It for that drink (with swaps, if the bar needs them), for the one who asked. */
 export async function makeRequested(requestId: number, swap: string) {
   const me = await currentPerson();
   if (!me) throw new Error("Pick who you are first");
+  const asker = requestsForMe(me.id).find((r) => r.id === requestId)?.by.id;
   const recipeId = answerRequest(ingredientId(requestId), me.id, "made");
   revalidatePath("/", "layout");
-  if (recipeId) redirect(`/recipes/${recipeId}/make?req=1${/^[\d,-]+$/.test(swap) && swap ? `&swap=${swap}` : ""}`);
+  if (recipeId && asker) redirect(`/recipes/${recipeId}/make?req=u${asker}${/^[\d,-]+$/.test(swap) && swap ? `&swap=${swap}` : ""}`);
+}
+
+/** Make It's "Who's It For?": counts the drink for that person (or moves it to them). */
+export async function pickDrinker(
+  recipeId: number,
+  roundId: number | null,
+  key: string,
+): Promise<{ roundId: number | null; selected: string; tab: Drinker[] } | { error: string }> {
+  const me = await currentPerson();
+  if (!me) return { error: "Pick who you are first." };
+  if (!isDrinkerKey(key)) return { error: "Pick someone." };
+  const full = () => `${tonightsTab().find((p) => p.key === key)?.name ?? "They"} has had three. Water next.`;
+  let id = roundId;
+  if (id != null) {
+    if (!setDrinker(ingredientId(id), key, me.id)) return { error: full() };
+  } else {
+    const res = addRound(me.id, ingredientId(recipeId), "make", key);
+    if (!res) return { error: full() };
+    id = res.id;
+  }
+  revalidatePath("/");
+  return { roundId: id, selected: key, tab: tonightsTab() };
 }
 
 export async function notTonight(requestId: number) {

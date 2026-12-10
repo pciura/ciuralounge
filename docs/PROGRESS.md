@@ -101,6 +101,11 @@
 - After three: Request This Drink (cocktails) is refused and replaced by the "That's Three Tonight" card; Make It shows the card instead of the mixing screen; a request banner for someone at three shows "Three Tonight" instead of Make It; Make Now shows the card; Surprise Me picks a mocktail. Logging/rating is never blocked.
 - Request confirmation on the recipe card adds "Don't forget to tip the bartender."
 
+## Done (guests + who it's for, Paul 2026-12-10, picked mockups C + B)
+- `rounds.drinker` (migration 0011): "u<id>" or "g1".."g5"; person_id is whose phone poured it (older rows: drinker = person_id).
+- Make It (cocktails) has a "Who's It For?" row: Paul, Flendy, Guest 1-5 with tonight's dots. Opening it counts the drink for the default (whoever this phone last poured for tonight; first of the night = the other one of us); tapping another circle moves it. Anyone at three is faded. From a request (?req=u<id>) it's locked to the asker.
+- Make Now shows "Tonight's Tab" (us two always, guests after their first drink).
+
 ## Next
 - Taste dots (Paul 2026-12-10): sweet/sour/bitter/... colored dots on lists and chips on the card, filters; mockup first.
 - Step 8: Paul's favorite recipes.

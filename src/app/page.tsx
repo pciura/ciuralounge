@@ -12,7 +12,8 @@ import { today } from "@/server/today";
 import { daysAgo } from "@/lib/when";
 import { RequestBanner, MyRequestNote } from "@/components/request-banner";
 import { LastCall } from "@/components/last-call";
-import { roundsTonight, ROUND_LIMIT } from "@/server/rounds";
+import { roundsTonight, ROUND_LIMIT, tonightsTab } from "@/server/rounds";
+import { TonightsTab } from "@/components/tonights-tab";
 import { Icon } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
@@ -52,6 +53,7 @@ export default async function MakeNowPage() {
       <PageTitle center eyebrow="Good evening. The bar is open." title="What Can We Make Tonight?" />
       {mine ? <MyRequestNote request={mine} /> : null}
       {myRounds >= ROUND_LIMIT ? <LastCall count={myRounds} /> : null}
+      <TonightsTab tab={tonightsTab()} />
       {ready.length + withSwap.length ? (
         <Link
           href="/surprise"

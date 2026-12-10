@@ -45,6 +45,7 @@ export function MakeIt({
   prep,
   lines,
   steps,
+  whoFor,
 }: {
   /** The recipe card to go back to (with its swaps). */
   back: string;
@@ -55,6 +56,8 @@ export function MakeIt({
   prep: { icon: IconName; label: string; value: string }[];
   lines: Line[];
   steps: string[];
+  /** "Who's It For?" (cocktails only). */
+  whoFor?: React.ReactNode;
 }) {
   const [servings, setServings] = useState(initialServings);
   const [units, setUnits] = useUnits();
@@ -102,6 +105,8 @@ export function MakeIt({
             ))}
           </div>
         </header>
+
+        {whoFor}
 
         <section aria-label="Get ready" className="flex-none overflow-hidden rounded-[14px] border border-lounge-line bg-lounge-surface">
           <ul className="grid grid-cols-3">

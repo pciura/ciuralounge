@@ -89,7 +89,7 @@ export function answerRequest(id: number, personId: number, status: "made" | "de
   const r = conn.select().from(drinkRequests).where(eq(drinkRequests.id, id)).get();
   if (!r || r.status !== "open" || r.requestedBy === personId) return null;
   // Making it counts as one of their three tonight; if they've had three since asking, it can't be made.
-  if (status === "made" && !addRound(r.requestedBy, r.recipeId, "request", d, now)) return null;
+  if (status === "made" && !addRound(r.requestedBy, r.recipeId, "request", undefined, d, now)) return null;
   conn.update(drinkRequests).set({ status, answeredBy: personId, answeredAt: now.toISOString() }).where(eq(drinkRequests.id, id)).run();
   return r.recipeId;
 }
