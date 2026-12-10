@@ -29,6 +29,11 @@
 - Separate bottles (Paul chose 2026-12-09): table bottles (migration 0003 moved each ingredient's brand/photo into one bottle; ingredients.brand/photo are now unused). An ingredient is in stock while any bottle is left; Low on the row = every bottle low. Scanning a match adds another bottle by default, or replaces the photo of a same-brand bottle.
 - Label key: HomeHearth's ANTHROPIC_API_KEY copied into linux01's .env (Paul chose).
 
+## Done (batch expiry, Paul 2026-12-09)
+- Each batch shows days left / use-by (made date + keeps days), "Fresh batch due" banner on Home and Bar (expired or ≤2 days), "Used it up" (clears date, marks ingredient out).
+- Reminders: private ICS calendar at /calendar/<token>.ics (token in settings.calendar_token), all-day event on the use-by day, alerts 5 pm the evening before and 9 am on the day. Paul chose calendar over push. iOS: subscribe on the phone, turn "Remove Alerts" off.
+- TZ env (default America/New_York) for "today".
+
 ## Next
 - Step 3: recipes.
 - Recipe "Make it" mode (Paul 2026-12-09): ingredients and measures on one screen while mixing.

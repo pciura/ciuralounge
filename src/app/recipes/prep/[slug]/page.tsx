@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Ornament, Wordmark } from "@/components/page-header";
 import { getBottleMl, getPrep } from "@/server/prep";
 import { today } from "@/server/today";
-import { freshness } from "../../prep-list";
+import { freshness } from "@/lib/freshness";
 import { MadeBatch } from "./made-batch";
 import { Scaler } from "./scaler";
 
@@ -36,6 +36,31 @@ export default async function PrepPage({ params }: Props) {
         <h1 className="font-display text-[26px] leading-[1.15] font-semibold text-balance">{p.name}</h1>
         {p.summary ? <p className="text-[15px] text-lounge-muted">{p.summary}</p> : null}
       </div>
+
+      {f && f.daysLeft != null ? (
+        <section
+          aria-label="This batch"
+          className={`flex flex-col gap-3 rounded-[14px] border bg-lounge-surface p-4 ${
+            f.state === "ok" ? "border-lounge-line" : "border-lounge-amber"
+          }`}
+        >
+          <div className="flex items-baseline justify-between gap-3">
+            <span className={`font-display text-[22px] font-semibold ${f.state === "ok" ? "text-lounge-text" : "text-lounge-amber"}`}>
+              {f.chip}
+            </span>
+            <span className="text-[14px] whitespace-nowrap text-lounge-muted">use by {f.useByLabel}</span>
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-lounge-bg" aria-hidden="true">
+            <div
+              className={`h-full rounded-full ${f.state === "ok" ? "bg-lounge-gold" : "bg-lounge-amber"}`}
+              style={{ width: `${Math.max(4, (1 - f.used) * 100)}%` }}
+            />
+          </div>
+          <p className="text-[14px] text-lounge-muted">
+            {f.madeLabel}.{f.state === "expired" ? " Time for a fresh batch." : ""}
+          </p>
+        </section>
+      ) : null}
 
       <Scaler
         items={p.items}
@@ -81,7 +106,7 @@ export default async function PrepPage({ params }: Props) {
         </section>
       ) : null}
 
-      <MadeBatch slug={p.slug} makes={p.makes} status={f ? `${f.made}${f.until ? ` · keeps until ${f.until}` : ""}` : null} state={f?.state ?? null} />
+      <MadeBatch slug={p.slug} makes={p.makes} hasBatch={Boolean(f)} />
     </div>
   );
 }

@@ -1,20 +1,6 @@
 import Link from "next/link";
-import { addDays, daysBetween, shortDate } from "@/lib/prep-scale";
+import { freshness } from "@/lib/freshness";
 import type { PrepSummary } from "@/server/prep";
-
-/** Freshness of the last batch, from today's date. */
-export function freshness(p: { madeOn: string | null; keepsDays: number | null }, today: string) {
-  if (!p.madeOn) return null;
-  const age = daysBetween(p.madeOn, today);
-  const made = age <= 0 ? "Made today" : age === 1 ? "Made yesterday" : `Made ${shortDate(p.madeOn)}`;
-  if (!p.keepsDays) return { made, until: null, state: "ok" as const };
-  const left = p.keepsDays - age;
-  return {
-    made,
-    until: shortDate(addDays(p.madeOn, p.keepsDays)),
-    state: left < 0 ? ("old" as const) : left <= 2 ? ("soon" as const) : ("ok" as const),
-  };
-}
 
 export function PrepList({ preps, today }: { preps: PrepSummary[]; today: string }) {
   return (
@@ -31,14 +17,14 @@ export function PrepList({ preps, today }: { preps: PrepSummary[]; today: string
               {f ? (
                 <span
                   className={`flex-none rounded-full px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap ${
-                    f.state === "old"
+                    f.state === "expired"
                       ? "bg-lounge-amber text-lounge-bg"
                       : f.state === "soon"
                         ? "border border-lounge-amber text-lounge-amber"
                         : "border border-lounge-line text-lounge-muted"
                   }`}
                 >
-                  {f.state === "old" ? "Past its best" : f.state === "soon" ? "Use soon" : f.made}
+                  {f.chip}
                 </span>
               ) : null}
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="flex-none text-lounge-muted">

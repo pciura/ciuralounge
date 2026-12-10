@@ -121,7 +121,7 @@ export const STARTER_PREPS: StarterPrep[] = [
   {
     slug: "pseudo-lime-juice",
     name: "Super juice (pseudo lime)",
-    summary: "Peels and acids: tastes like fresh lime juice",
+    summary: "Tastes like fresh lime juice",
     makes: { name: "Lime juice", category: "juice" },
     yieldMl: 540,
     keepsDays: 7,
@@ -147,7 +147,7 @@ export const STARTER_PREPS: StarterPrep[] = [
   {
     slug: "pseudo-lemon-juice",
     name: "Super juice (pseudo lemon)",
-    summary: "Peels and acids: tastes like fresh lemon juice",
+    summary: "Tastes like fresh lemon juice",
     makes: { name: "Lemon juice", category: "juice" },
     yieldMl: 540,
     keepsDays: 7,

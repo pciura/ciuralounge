@@ -54,7 +54,14 @@ export function listBar(d?: Db): { category: Category; label: string; items: Bar
     label: CATEGORY_LABELS[category],
     items: rows
       .filter((r) => r.category === category)
-      .map(({ category: _c, ...r }) => ({ ...r, bottles: byIngredient.get(r.id) ?? [] })),
+      .map((r) => ({
+        id: r.id,
+        name: r.name,
+        abv: r.abv,
+        inStock: r.inStock,
+        low: r.low,
+        bottles: byIngredient.get(r.id) ?? [],
+      })),
   })).filter((g) => g.items.length > 0);
 }
 

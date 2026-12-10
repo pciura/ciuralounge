@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { openDb, type Db } from "@/server/db";
 import { listBar } from "@/server/bar";
-import { DEFAULT_BOTTLE_ML, getBottleMl, getPrep, listPreps, markMade, setBottleMl } from "@/server/prep";
+import { calendarToken, clearMade, DEFAULT_BOTTLE_ML, dueBatches, getBottleMl, getPrep, listPreps, markMade, setBottleMl } from "@/server/prep";
 import { STARTER_PREPS } from "@/server/db/prep-data";
 import { fraction, kitchenVolume } from "@/lib/measure";
 import { scaleItem } from "@/lib/prep-scale";
@@ -64,5 +64,39 @@ describe("scaling", () => {
     const lime = getPrep("pseudo-lime-juice", db)!;
     const salt = lime.items.find((i) => i.label === "Sea salt")!;
     expect(scaleItem(salt, 591 / lime.yieldMl)).toEqual({ amount: "1.1 g", kitchen: null });
+  });
+});
+
+describe("batch expiry", () => {
+  it("counts down to the use-by day", async () => {
+    const { freshness } = await import("@/lib/freshness");
+    expect(freshness({ madeOn: "2026-12-09", keepsDays: 7 }, "2026-12-09")).toMatchObject({
+      useBy: "2026-12-16",
+      daysLeft: 7,
+      chip: "7 days left",
+      state: "ok",
+    });
+    expect(freshness({ madeOn: "2026-12-09", keepsDays: 7 }, "2026-12-15")).toMatchObject({ chip: "1 day left", state: "soon", phrase: "expires tomorrow" });
+    expect(freshness({ madeOn: "2026-12-09", keepsDays: 7 }, "2026-12-16")).toMatchObject({ chip: "Last day", state: "soon" });
+    expect(freshness({ madeOn: "2026-12-09", keepsDays: 7 }, "2026-12-18")).toMatchObject({ chip: "Expired", state: "expired", phrase: "expired Dec 16" });
+  });
+
+  it("lists due batches and clears a used-up one", () => {
+    markMade("pseudo-lime-juice", "2026-12-01", db); // keeps 7 days → expired by the 10th
+    markMade("simple-syrup", "2026-12-09", db); // keeps 30 days
+    expect(dueBatches("2026-12-10", 2, db).map((p) => p.slug)).toEqual(["pseudo-lime-juice"]);
+    clearMade("pseudo-lime-juice", db);
+    expect(dueBatches("2026-12-10", 2, db)).toEqual([]);
+    expect(listBar(db).flatMap((g) => g.items).find((i) => i.name === "Lime juice")!.inStock).toBe(false);
+  });
+
+  it("writes a calendar with an all-day event and alerts per batch", async () => {
+    const { batchCalendar } = await import("@/lib/ics");
+    const ics = batchCalendar([{ slug: "honey-syrup", name: "Honey syrup", madeOn: "2026-12-09", keepsDays: 30 }], "https://x.ts.net:8443", "20261210T000000Z");
+    expect(ics).toContain("DTSTART;VALUE=DATE:20270108");
+    expect(ics).toContain("SUMMARY:Fresh batch: Honey syrup");
+    expect(ics.match(/BEGIN:VALARM/g)).toHaveLength(2);
+    expect(ics.split("\r\n").every((l) => Buffer.byteLength(l) <= 75)).toBe(true);
+    expect(calendarToken(db)).toBe(calendarToken(db));
   });
 });

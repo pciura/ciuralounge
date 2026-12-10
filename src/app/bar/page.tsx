@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BatchBanner } from "@/components/batch-banner";
 import { PageTitle, Wordmark } from "@/components/page-header";
 import { Segmented } from "@/components/segmented";
 import { listBar, listGlasses } from "@/server/bar";
@@ -24,6 +25,7 @@ export default async function BarPage({ searchParams }: { searchParams: Promise<
     <div className="flex flex-col gap-5">
       <Wordmark />
       <PageTitle title="Our bar" />
+      <BatchBanner />
       <Segmented
         label="Bar sections"
         items={[
