@@ -5,9 +5,12 @@ import { glassIcon, Icon, type IconName } from "@/components/icons";
 import { Ornament, Wordmark } from "@/components/page-header";
 import { StrengthBadge } from "@/components/strength-badge";
 import { ICE_ICON, ICE_LABEL, METHOD_LABEL, rimText, standardDrinksText } from "@/lib/drink";
-import { photoSrc } from "@/lib/photo-upload";
 import { applySwaps, getRecipe } from "@/server/recipes";
 import { availability, parseSwapParam, swapParam, swapTable } from "@/server/makeable";
+import { currentPerson } from "@/server/people";
+import { averages, tastingLog } from "@/server/tastings";
+import { DrinkHero } from "./drink-hero";
+import { TastingLog } from "./tasting-log";
 import { FavoriteButton } from "./favorite-button";
 import { RecipeMeasures } from "./recipe-measures";
 
@@ -63,17 +66,9 @@ export default async function RecipePage({ params, searchParams }: Props) {
         </Link>
       </div>
 
-      <div className="relative flex h-[188px] items-center justify-center overflow-hidden rounded-[14px] border border-lounge-line bg-lounge-surface text-lounge-gold">
-        {r.photo ? (
-          // eslint-disable-next-line @next/next/no-img-element -- pre-sized WebP
-          <img src={photoSrc(r.photo, "full")} alt={r.name} className="size-full object-cover" />
-        ) : (
-          <span className="flex flex-col items-center gap-2">
-            <Icon name={glassIcon(r.glass?.icon)} size={84} />
-          </span>
-        )}
+      <DrinkHero id={r.id} name={r.name} photo={r.photo} glass={r.glass?.icon ?? null}>
         <FavoriteButton id={r.id} favorite={r.favorite} />
-      </div>
+      </DrinkHero>
 
       <div className="flex flex-col gap-1.5">
         <Ornament />
@@ -140,6 +135,8 @@ export default async function RecipePage({ params, searchParams }: Props) {
           ))}
         </ol>
       </section>
+
+      <TastingLog recipeId={r.id} log={tastingLog(r.id)} avgs={averages().get(r.id) ?? []} me={(await currentPerson())?.id ?? null} />
 
       {r.notes ? (
         <section aria-label="Notes" className="rounded-[14px] border border-lounge-line bg-lounge-surface p-4 text-[15px] leading-relaxed text-lounge-muted">

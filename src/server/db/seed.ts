@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { Db } from "./index";
-import { glasses, ingredients, prepItems, preps, recipeIngredients, recipes, substitutes } from "./schema";
+import { glasses, ingredients, prepItems, preps, recipeIngredients, recipes, substitutes, users } from "./schema";
 import { STARTER_PREPS } from "./prep-data";
 import { STARTER_RECIPES } from "./recipe-data";
 import { STARTER_SWAPS } from "./swap-data";
@@ -11,7 +11,7 @@ import { STARTER_GLASSES, STARTER_INGREDIENTS } from "./seed-data";
  * so anything deleted later never comes back.
  */
 export function seedIfEmpty(db: Db): void {
-  const count = (t: typeof ingredients | typeof glasses | typeof preps | typeof recipes | typeof substitutes) =>
+  const count = (t: typeof ingredients | typeof glasses | typeof preps | typeof recipes | typeof substitutes | typeof users) =>
     db.select({ n: sql<number>`count(*)` }).from(t).get()?.n ?? 0;
   db.transaction((tx) => {
     if (count(ingredients) === 0) tx.insert(ingredients).values(STARTER_INGREDIENTS).run();
@@ -19,6 +19,13 @@ export function seedIfEmpty(db: Db): void {
     if (count(preps) === 0) seedPreps(tx as unknown as Db);
     if (count(recipes) === 0) seedRecipes(tx as unknown as Db);
     if (count(substitutes) === 0) seedSwaps(tx as unknown as Db);
+    if (count(users) === 0)
+      tx.insert(users)
+        .values([
+          { name: "Paul", avatarColor: "#D1AE68" },
+          { name: "Flendy", avatarColor: "#D98C9A" },
+        ])
+        .run();
   });
 }
 

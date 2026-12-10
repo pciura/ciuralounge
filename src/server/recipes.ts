@@ -374,3 +374,27 @@ export function recipeForEdit(id: number, d?: Db) {
     lines: r.lines.map((l) => ({ name: l.name, amount: l.amount, unit: l.unit, optional: l.optional, note: l.note })),
   };
 }
+
+/** Sets (or clears) a drink's one photo; returns the old key so its files can be removed. */
+export function setRecipePhoto(id: number, photo: string | null, d?: Db): { found: boolean; old: string | null } {
+  const row = db(d).select({ photo: recipes.photo }).from(recipes).where(eq(recipes.id, id)).get();
+  if (!row) return { found: false, old: null };
+  db(d).update(recipes).set({ photo }).where(eq(recipes.id, id)).run();
+  return { found: true, old: row.photo };
+}
+
+/** When a photo was taken, from its key ("d12-<time in base 36><4 hex>"). */
+export function photoTime(key: string): number {
+  const stamp = key.split("-")[1] ?? "";
+  return parseInt(stamp.slice(0, -4), 36) || 0;
+}
+
+/** Every drink with a photo, newest photo first. */
+export function gallery(d?: Db): { id: number; name: string; photo: string }[] {
+  return db(d)
+    .select({ id: recipes.id, name: recipes.name, photo: recipes.photo })
+    .from(recipes)
+    .all()
+    .filter((r): r is { id: number; name: string; photo: string } => Boolean(r.photo))
+    .sort((a, b) => photoTime(b.photo) - photoTime(a.photo));
+}

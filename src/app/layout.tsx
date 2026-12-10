@@ -4,7 +4,11 @@ import "@fontsource/cinzel/600.css";
 import "@fontsource/source-sans-3/400.css";
 import "@fontsource/source-sans-3/600.css";
 import "@fontsource/source-sans-3/700.css";
+import Link from "next/link";
 import { ServiceWorker } from "@/components/service-worker";
+import { PageTitle, Wordmark } from "@/components/page-header";
+import { currentPerson, listPeople } from "@/server/people";
+import { Avatar, WhoPicker } from "./who/who-picker";
 import { TabBar } from "@/components/tab-bar";
 import { APP_NAME, APP_SHORT_NAME, BRAND } from "@/lib/brand";
 import "./globals.css";
@@ -26,12 +30,33 @@ export const viewport: Viewport = {
   themeColor: BRAND.background,
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const me = await currentPerson();
   return (
     <html lang="en">
       <body className="min-h-dvh bg-lounge-bg font-sans text-lounge-text antialiased">
-        <main className="mx-auto w-full max-w-xl px-5 pt-[calc(env(safe-area-inset-top)+16px)] pb-[calc(env(safe-area-inset-bottom)+96px)]">
-          {children}
+        <main className="relative mx-auto w-full max-w-xl px-5 pt-[calc(env(safe-area-inset-top)+16px)] pb-[calc(env(safe-area-inset-bottom)+96px)]">
+          {me ? (
+            <>
+              <Link
+                href="/who"
+                aria-label={`Mixing as ${me.name}. Switch`}
+                className="absolute top-[calc(env(safe-area-inset-top)+16px)] right-3 z-[5] flex size-[52px] items-center justify-center"
+              >
+                <Avatar person={me} size={34} />
+              </Link>
+              {children}
+            </>
+          ) : (
+            <div className="flex flex-col gap-5">
+              <Wordmark />
+              <PageTitle title="Who's mixing?" />
+              <p className="text-[15px] leading-relaxed text-lounge-muted">
+                Tap your name. This phone remembers it, so your ratings and notes go under your name.
+              </p>
+              <WhoPicker people={listPeople()} current={null} />
+            </div>
+          )}
         </main>
         <TabBar />
         <ServiceWorker />

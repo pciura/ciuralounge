@@ -39,6 +39,7 @@ function useWakeLock() {
 /** Full-screen mixing view: everything on one screen, tap each measure as you pour. */
 export function MakeIt({
   back,
+  rate,
   name,
   initialServings,
   prep,
@@ -47,6 +48,8 @@ export function MakeIt({
 }: {
   /** The recipe card to go back to (with its swaps). */
   back: string;
+  /** "Done: rate it" goes here. */
+  rate: string;
   name: string;
   initialServings: number;
   prep: { icon: IconName; label: string; value: string }[];
@@ -209,10 +212,10 @@ export function MakeIt({
             ))}
           </div>
           <Link
-            href={back}
+            href={rate}
             className="flex h-12 w-[104px] flex-none items-center justify-center rounded-full bg-lounge-gold font-display text-[17px] font-semibold text-lounge-bg"
           >
-            Done
+            Rate it
           </Link>
         </footer>
       </div>

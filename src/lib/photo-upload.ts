@@ -20,7 +20,7 @@ export async function shrinkPhoto(file: File, max = 2000): Promise<Blob> {
   }
 }
 
-export type BarPhotoKind = "bottle" | "glass" | "ingredient";
+export type BarPhotoKind = "bottle" | "glass" | "ingredient" | "drink";
 
 async function post(url: string, form: FormData): Promise<Record<string, unknown>> {
   const res = await fetch(url, { method: "POST", body: form });

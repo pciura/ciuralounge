@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { deletePhoto } from "@/server/photos";
 import { markOut } from "@/server/bar";
+import { currentPerson } from "@/server/people";
+import { deleteTasting, logTasting, rateTasting } from "@/server/tastings";
 import { clearMade, markMade, setBottleMl } from "@/server/prep";
 import { cleanRecipe, deleteRecipe, saveRecipe, setFavorite } from "@/server/recipes";
 
@@ -60,5 +62,40 @@ export async function outOfThis(ingredientId: number) {
   const { found, photos } = markOut(id);
   if (!found) throw new Error("Not found");
   await Promise.all(photos.map((p) => deletePhoto(p)));
+  revalidatePath("/", "layout");
+}
+
+export type TastingResult = { error: string } | undefined;
+
+/** Logs a drink we made, with the signed-in person's stars, then opens the recipe's log. */
+export async function logTastingForm(input: { recipeId: number; madeBy: number; madeOn: string; stars: number | null; note: string }): Promise<TastingResult> {
+  const me = await currentPerson();
+  if (!me) return { error: "Pick who's mixing first." };
+  const recipeId = Number(input?.recipeId);
+  const res = logTasting({
+    recipeId,
+    madeBy: Number(input.madeBy),
+    ratedBy: me.id,
+    madeOn: String(input.madeOn),
+    stars: input.stars == null ? null : Number(input.stars),
+    note: typeof input.note === "string" ? input.note : null,
+  });
+  if (!res.ok) return { error: res.error };
+  revalidatePath("/", "layout");
+  redirect(`/recipes/${recipeId}#tasting-log`);
+}
+
+/** Adds or changes my stars on one tasting. */
+export async function rateTastingForm(tastingId: number, stars: number, note: string): Promise<TastingResult> {
+  const me = await currentPerson();
+  if (!me) return { error: "Pick who's mixing first." };
+  if (!rateTasting(Number(tastingId), me.id, Number(stars), typeof note === "string" ? note : null)) return { error: "That didn't save. Try again." };
+  revalidatePath("/", "layout");
+}
+
+export async function removeTasting(tastingId: number) {
+  const id = Number(tastingId);
+  if (!Number.isInteger(id) || id < 1) throw new Error("Bad id");
+  deleteTasting(id);
   revalidatePath("/", "layout");
 }

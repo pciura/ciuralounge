@@ -5,7 +5,7 @@
 2. Bar inventory and glassware. ✓
 3. Recipes with glass, method, ice, rim, garnish and icons. ✓
 4. "Can make now", "one bottle away" and ingredient swaps ("I'm out of this"). ✓
-5. Drink photos (one per drink, optimized) and the tasting log with two-person ratings.
+5. Drink photos (one per drink, optimized) and the tasting log with two-person ratings. ✓
 6. Shopping list, batch scaling, "you might also like", gallery.
 7. Backups and JSON export.
 8. Load the 15 starter classics, then Paul's favorites.
@@ -47,8 +47,13 @@
 - Make now (home): Ready now, With a swap (links open the card with ?swap=from-to,...), One bottle away grouped by the bottle to get, most drinks unlocked first (src/server/makeable.ts).
 - Recipe card: tap any ingredient for a sheet: "I'm out of this" (marks it out; tracked bottles count as finished like in the Bar, photos removed), swaps with "Use it", and drinks ready now (same family first). Swaps show as "With …" with an Original link, and carry into Make it.
 
+## Done (step 5, 2026-12-10)
+- Who's mixing (Paul chose: no passwords, Tailscale-only): users Paul and Flendy seeded when empty; first visit on a phone shows a name picker; cookie lounge_who (10 years); avatar top right links to /who to switch.
+- Drink photo: one per recipe (kind=drink on /api/bar/photo, keys d<id>-...), square hero on the card, tap for full screen with New photo/remove. Gallery tab: 3-across grid, newest photo first (time read from the key).
+- Tasting log: Make it's button is now "Rate it" → /recipes/<id>/rate (stars, who made it, note; swaps prefill the note). Card shows each person's average and every entry with both ratings; "Add/Change my rating" and remove entry.
+
 ## Next
-- Step 5: drink photos and the tasting log with two-person ratings ("Done: rate it" in Make it).
+- Step 6: shopping list, "you might also like", ratings on lists.
 - Adding your own swap pairs (plan says "which you can add to"): not built yet.
 
 ## Open questions
