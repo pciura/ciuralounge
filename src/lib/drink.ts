@@ -1,0 +1,154 @@
+/** Bar measures and drink strength, shared by the recipe card and "Make it". */
+import { fraction } from "./measure";
+
+export type Unit = "oz" | "ml" | "dash" | "barspoon" | "drop" | "each" | "top" | "rinse" | "pinch";
+export type Units = "oz" | "ml";
+export type Method = "shaken" | "stirred" | "built" | "blended" | "muddled";
+
+export const ML_PER_OZ = 29.57;
+/** What bartenders use when converting a spec: 1 oz is 30 ml. */
+const BAR_ML_PER_OZ = 30;
+
+const plural = (n: number, one: string, many: string) => (n > 1.01 ? many : one);
+
+/** Bar ml, rounded the way a jigger reads: 22.5, 15, 7.5 under 30 ml, then whole 5s. */
+function barMl(oz: number): string {
+  const ml = oz * BAR_ML_PER_OZ;
+  const r = ml < 30 ? Math.round(ml / 2.5) * 2.5 : Math.round(ml / 5) * 5;
+  return `${Math.max(r, 2.5)} ml`;
+}
+
+function ozText(oz: number): string {
+  return `${fraction(oz) ?? "⅛"} oz`;
+}
+
+/**
+ * How one line of a recipe reads, scaled to `servings`:
+ * `amount` is the big part ("1½ oz", "2 dashes", "Top"), `detail` a small hint ("about 4 oz").
+ */
+export function formatMeasure(
+  amount: number | null,
+  unit: Unit,
+  servings: number,
+  units: Units,
+): { amount: string; detail: string | null } {
+  if (amount == null) {
+    if (unit === "top") return { amount: "Top", detail: null };
+    if (unit === "rinse") return { amount: "Rinse", detail: null };
+    return { amount: "To taste", detail: null };
+  }
+  const n = amount * servings;
+  const count = (one: string, many: string) => `${fraction(n) ?? n} ${plural(n, one, many)}`;
+  switch (unit) {
+    case "oz":
+      return { amount: units === "ml" ? barMl(n) : ozText(n), detail: null };
+    case "ml":
+      return { amount: units === "ml" ? `${Math.round(n)} ml` : ozText(n / BAR_ML_PER_OZ), detail: null };
+    case "top":
+      return { amount: "Top", detail: `about ${units === "ml" ? barMl(n) : ozText(n)}` };
+    case "dash":
+      return { amount: count("dash", "dashes"), detail: null };
+    case "barspoon":
+      return { amount: count("barspoon", "barspoons"), detail: null };
+    case "drop":
+      return { amount: count("drop", "drops"), detail: null };
+    case "pinch":
+      return { amount: count("pinch", "pinches"), detail: null };
+    case "rinse":
+      return { amount: "Rinse", detail: null };
+    case "each":
+      return { amount: `${fraction(n) ?? n}`, detail: null };
+  }
+}
+
+/** Liquid volume of one line in ml, for working out strength. Solids and pinches count as nothing. */
+export function lineVolumeMl(amount: number | null, unit: Unit): number {
+  if (amount == null) return 0;
+  switch (unit) {
+    case "oz":
+    case "top":
+      return amount * ML_PER_OZ;
+    case "ml":
+      return amount;
+    case "dash":
+      return amount * 0.9;
+    case "barspoon":
+      return amount * 5;
+    case "drop":
+      return amount * 0.05;
+    default:
+      return 0;
+  }
+}
+
+/** Melted ice added while mixing, as a share of the drink (typical bar figures). */
+const DILUTION: Record<Method, number> = {
+  shaken: 0.25,
+  stirred: 0.22,
+  built: 0.1,
+  muddled: 0.15,
+  blended: 0.5,
+};
+
+/** A US standard drink is 14 g of alcohol. */
+const ML_ETHANOL_PER_STANDARD_DRINK = 14 / 0.789;
+
+export type Strength = { abv: number; standardDrinks: number; label: "Light" | "Medium" | "Strong" };
+
+/**
+ * Strength of one drink as served: alcohol from each ingredient's ABV and amount,
+ * spread over the drink plus the water from mixing. Optional lines are left out.
+ */
+export function drinkStrength(
+  lines: { amount: number | null; unit: Unit; abv: number; optional?: boolean }[],
+  method: Method,
+): Strength {
+  let volume = 0;
+  let alcohol = 0;
+  for (const l of lines) {
+    if (l.optional) continue;
+    const ml = lineVolumeMl(l.amount, l.unit);
+    volume += ml;
+    alcohol += (ml * l.abv) / 100;
+  }
+  const served = volume * (1 + DILUTION[method]);
+  const abv = served > 0 ? (alcohol / served) * 100 : 0;
+  const label = abv >= 20 ? "Strong" : abv >= 12 ? "Medium" : "Light";
+  return { abv, standardDrinks: alcohol / ML_ETHANOL_PER_STANDARD_DRINK, label };
+}
+
+/** "about 1½ standard drinks" style text. */
+export function standardDrinksText(n: number): string {
+  const f = fraction(n) ?? "½";
+  return `${f} standard ${n > 1.12 ? "drinks" : "drink"}`;
+}
+
+export const METHOD_LABEL: Record<Method, string> = {
+  shaken: "Shaken",
+  stirred: "Stirred",
+  built: "Built",
+  blended: "Blended",
+  muddled: "Muddled",
+};
+
+export const ICE_LABEL: Record<string, string> = {
+  none: "Up",
+  cubes: "Cubes",
+  crushed: "Crushed",
+  "large cube": "Large cube",
+  sphere: "Sphere",
+};
+
+export const ICE_ICON: Record<string, "up" | "cubes" | "crushed" | "bigcube" | "sphere"> = {
+  none: "up",
+  cubes: "cubes",
+  crushed: "crushed",
+  "large cube": "bigcube",
+  sphere: "sphere",
+};
+
+export function rimText(rim: string, note: string | null): string {
+  if (rim === "none") return "No rim";
+  const base = rim === "other" ? "Rim" : `${rim[0]!.toUpperCase()}${rim.slice(1)}`;
+  return note ? `${base}, ${note}` : base;
+}

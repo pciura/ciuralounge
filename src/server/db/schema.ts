@@ -110,6 +110,8 @@ export const recipeIngredients = sqliteTable(
     amount: real("amount"),
     unit: text("unit", { enum: UNITS }).notNull().default("oz"),
     optional: integer("optional", { mode: "boolean" }).notNull().default(false),
+    /** A short word after the name, e.g. "or rye" or "leaves". */
+    note: text("note"),
     sortOrder: integer("sort_order").notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.recipeId, t.ingredientId] })],

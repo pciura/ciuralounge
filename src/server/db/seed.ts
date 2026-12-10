@@ -1,7 +1,8 @@
 import { sql } from "drizzle-orm";
 import type { Db } from "./index";
-import { glasses, ingredients, prepItems, preps } from "./schema";
+import { glasses, ingredients, prepItems, preps, recipeIngredients, recipes } from "./schema";
 import { STARTER_PREPS } from "./prep-data";
+import { STARTER_RECIPES } from "./recipe-data";
 import { STARTER_GLASSES, STARTER_INGREDIENTS } from "./seed-data";
 
 /**
@@ -9,23 +10,77 @@ import { STARTER_GLASSES, STARTER_INGREDIENTS } from "./seed-data";
  * so anything deleted later never comes back.
  */
 export function seedIfEmpty(db: Db): void {
-  const count = (t: typeof ingredients | typeof glasses | typeof preps) =>
+  const count = (t: typeof ingredients | typeof glasses | typeof preps | typeof recipes) =>
     db.select({ n: sql<number>`count(*)` }).from(t).get()?.n ?? 0;
   db.transaction((tx) => {
     if (count(ingredients) === 0) tx.insert(ingredients).values(STARTER_INGREDIENTS).run();
     if (count(glasses) === 0) tx.insert(glasses).values(STARTER_GLASSES).run();
     if (count(preps) === 0) seedPreps(tx as unknown as Db);
+    if (count(recipes) === 0) seedRecipes(tx as unknown as Db);
   });
 }
 
-function seedPreps(db: Db): void {
-  const existing = new Map(
+function ingredientIds(db: Db): Map<string, number> {
+  return new Map(
     db
       .select({ id: ingredients.id, name: ingredients.name })
       .from(ingredients)
       .all()
       .map((r) => [r.name.toLowerCase(), r.id]),
   );
+}
+
+/** The starter classics. Ingredients are matched by name; any we don't have yet are added out of stock. */
+function seedRecipes(db: Db): void {
+  const existing = ingredientIds(db);
+  const glassIds = new Map(db.select({ id: glasses.id, name: glasses.name }).from(glasses).all().map((g) => [g.name.toLowerCase(), g.id]));
+  for (const r of STARTER_RECIPES) {
+    const recipeId = db
+      .insert(recipes)
+      .values({
+        name: r.name,
+        glassId: glassIds.get(r.glass.toLowerCase()) ?? null,
+        method: r.method,
+        ice: r.ice,
+        rim: r.rim,
+        rimNote: r.rimNote ?? null,
+        garnish: r.garnish,
+        instructions: r.steps.join("\n"),
+        about: r.about,
+        family: r.family,
+        tags: r.tags,
+      })
+      .returning({ id: recipes.id })
+      .get().id;
+    db.insert(recipeIngredients)
+      .values(
+        r.items.map((it, i) => {
+          let ingredientId = existing.get(it.name.toLowerCase());
+          if (ingredientId === undefined) {
+            ingredientId = db
+              .insert(ingredients)
+              .values({ name: it.name, category: "other", abv: 0 })
+              .returning({ id: ingredients.id })
+              .get().id;
+            existing.set(it.name.toLowerCase(), ingredientId);
+          }
+          return {
+            recipeId,
+            ingredientId,
+            amount: it.amount,
+            unit: it.unit,
+            optional: it.optional ?? false,
+            note: it.note ?? null,
+            sortOrder: i,
+          };
+        }),
+      )
+      .run();
+  }
+}
+
+function seedPreps(db: Db): void {
+  const existing = ingredientIds(db);
   STARTER_PREPS.forEach((p, i) => {
     let ingredientId = existing.get(p.makes.name.toLowerCase());
     if (ingredientId === undefined) {

@@ -23,17 +23,37 @@ const PATHS = {
   mug: ["M5 5h11v14H5z", "M16 9h2.5a1.5 1.5 0 011.5 1.5v3a1.5 1.5 0 01-1.5 1.5H16"],
   hurricane: ["M8 3h8c0 3-2 4-2 7s3 4 3 8H7c0-4 3-5 3-8S8 6 8 3z", "M12 18v2", "M9 21h6"],
   tiki: ["M6 3h12l-1 18H7z", "M9 8h2", "M13 8h2", "M9 13h6", "M10 16h4"],
+  // Methods
+  shaken: ["M8 9h8l-1 12H9z", "M8.5 9V7.5A3.5 3.5 0 0112 4a3.5 3.5 0 013.5 3.5V9", "M11 2.5h2"],
+  stirred: ["M6 9h12l-1.5 11h-9z", "M15 3l-4 13", "M13.6 7.5l1.8.6"],
+  built: ["M6 6h12l-1.5 14h-9z", "M12 2v8", "M9.5 7.5L12 10l2.5-2.5"],
+  muddled: ["M6 10h12l-1.5 10h-9z", "M10.5 2h3v8h-3z", "M9 16.5h6"],
+  blended: ["M7 3h10l-1.5 11h-7z", "M8 14h8v3H8z", "M7 17h10v4H7z", "M10 8l4 2"],
+  // Ice
+  cubes: ["M4 11h7v7H4z", "M13 6h7v7h-7z", "M9 4h4"],
+  crushed: ["M5 14l3-2 2 3-3 2z", "M11 9l3-1 1 3-3 1z", "M15 15l3-2 2 3-3 1z", "M8 6l2-1 1 2-2 1z", "M12 18l2-1 1 2-2 1z"],
+  bigcube: ["M5 5h14v14H5z", "M5 5l3 3h8l3-3", "M8 8v8"],
+  sphere: ["M12 20a8 8 0 100-16 8 8 0 000 16z", "M7 9.5a6 6 0 013-3"],
+  up: ["M12 19V6", "M7 11l5-5 5 5"],
+  // Rims and extras
+  rim: ["M4 6h16l-2 14H6z", "M4 6l1 3", "M7.5 6l.5 2", "M11 6v2", "M14.5 6l-.5 2", "M20 6l-1 3"],
+  norim: ["M5 6h14l-1.7 14H6.7z"],
+  garnish: ["M5 19c0-7 5-12 14-14-1 9-6 14-14 14z", "M5 19l7-7"],
+  star: ["M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"],
+  search: ["M10.5 17a6.5 6.5 0 100-13 6.5 6.5 0 000 13z", "M15.5 15.5L20 20"],
+  back: ["M15 6l-6 6 6 6"],
+  next: ["M9 6l6 6-6 6"],
 } as const;
 
 export type IconName = keyof typeof PATHS;
 
-export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
+export function Icon({ name, size = 22, filled = false }: { name: IconName; size?: number; filled?: boolean }) {
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
+      fill={filled ? "currentColor" : "none"}
       stroke="currentColor"
       strokeWidth={1.6}
       strokeLinecap="round"
@@ -45,4 +65,14 @@ export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
       ))}
     </svg>
   );
+}
+
+const GLASS_ICONS = new Set<string>([
+  "rocks", "highball", "collins", "coupe", "martini", "nicknora", "margarita",
+  "wine", "flute", "mug", "hurricane", "tiki",
+]);
+
+/** A glass's stored icon name, or the coupe if it isn't one we draw. */
+export function glassIcon(name: string | null | undefined): IconName {
+  return name && GLASS_ICONS.has(name) ? (name as IconName) : "coupe";
 }

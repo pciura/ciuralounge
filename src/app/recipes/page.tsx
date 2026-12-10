@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { ComingSoon, PageTitle, Wordmark } from "@/components/page-header";
+import { PageTitle, Wordmark } from "@/components/page-header";
 import { Segmented } from "@/components/segmented";
 import { headers } from "next/headers";
 import { calendarToken, getBottleMl, listPreps } from "@/server/prep";
 import { today } from "@/server/today";
+import { listRecipes } from "@/server/recipes";
 import { BottleSize } from "./bottle-size";
+import { CocktailList } from "./cocktail-list";
 import { CalendarCard } from "./calendar-card";
 import { PrepList } from "./prep-list";
 
@@ -36,7 +38,7 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
           <CalendarCard url={`${origin.replace(/\/$/, "")}/calendar/${calendarToken()}.ics`} />
         </>
       ) : (
-        <ComingSoon step={3}>Your recipes and the 15 starter classics, with search, favorites and the full recipe card.</ComingSoon>
+        <CocktailList recipes={listRecipes()} />
       )}
     </div>
   );

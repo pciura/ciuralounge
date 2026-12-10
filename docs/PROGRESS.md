@@ -3,8 +3,7 @@
 ## Build order (from the v1 plan)
 1. **Skeleton** (design mockups approved first): Docker, Tailscale HTTPS, home-screen icon, lounge theme. ✓ deployed
 2. Bar inventory and glassware. ✓
-   ← next: step 3
-3. Recipes with glass, method, ice, rim, garnish and icons.
+3. Recipes with glass, method, ice, rim, garnish and icons. ✓ (3a: view; 3b next: add and edit recipes)
 4. "Can make now", "one bottle away" and ingredient swaps ("I'm out of this").
 5. Drink photos (one per drink, optimized) and the tasting log with two-person ratings.
 6. Shopping list, batch scaling, "you might also like", gallery.
@@ -34,9 +33,15 @@
 - Reminders: private ICS calendar at /calendar/<token>.ics (token in settings.calendar_token), all-day event on the use-by day, alerts 5 pm the evening before and 9 am on the day. Paul chose calendar over push. iOS: subscribe on the phone, turn "Remove Alerts" off.
 - TZ env (default America/New_York) for "today".
 
+## Done (step 3a, 2026-12-10)
+- The 15 starter classics (src/server/db/recipe-data.ts, seeded once when the recipes table is empty, matched to bar ingredients by name) with steps, garnish, rim, ice, family and the plan's "About this drink" text. recipe_ingredients.note added (migration 0005) for "or rye", "leaves".
+- Cocktails list (Recipes tab): search by drink or ingredient, Favorites filter, glass icon or photo, strength pill.
+- Recipe card /recipes/<id>: favorite star, Glass/Method/Ice/Rim icon row, strength (ABV after dilution + US standard drinks, src/lib/drink.ts), ×1/×2/×4/×8 and oz/ml (oz/ml remembered per phone), gold check = in the bar, finishing touches, method, About this drink.
+- "Make it" /recipes/<id>/make: full-screen, no scroll down to 375×600, prep strip, big tap-to-check measures, one method step at a time, servings, screen kept awake (Wake Lock).
+
 ## Next
-- Step 3: recipes.
-- Recipe "Make it" mode (Paul 2026-12-09): ingredients and measures on one screen while mixing.
+- Step 3b: add and edit recipes (Paul's favorites), drink photo comes in step 5.
+- Step 4: can make now, one bottle away, swaps.
 
 ## Open questions
 - A traced vector logo would be sharper than the photo cut-out.

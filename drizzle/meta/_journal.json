@@ -36,6 +36,13 @@
       "when": 1796863352711,
       "tag": "0004_prep_summaries",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796863944516,
+      "tag": "0005_recipe_notes",
+      "breakpoints": true
     }
   ]
 }

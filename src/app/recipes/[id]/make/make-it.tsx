@@ -1,0 +1,220 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Icon, type IconName } from "@/components/icons";
+import { formatMeasure, type Unit } from "@/lib/drink";
+import { SERVINGS, useUnits } from "@/lib/use-units";
+
+type Line = { id: number; name: string; amount: number | null; unit: Unit; optional: boolean; note: string | null };
+
+/** Keeps the phone's screen on while mixing, where the browser allows it. */
+function useWakeLock() {
+  useEffect(() => {
+    type Sentinel = { release: () => Promise<void> };
+    const nav = navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<Sentinel> } };
+    if (!nav.wakeLock) return;
+    let lock: Sentinel | null = null;
+    let gone = false;
+    const take = () => {
+      if (document.visibilityState !== "visible") return;
+      nav.wakeLock!
+        .request("screen")
+        .then((l) => {
+          if (gone) void l.release();
+          else lock = l;
+        })
+        .catch(() => {});
+    };
+    take();
+    document.addEventListener("visibilitychange", take);
+    return () => {
+      gone = true;
+      document.removeEventListener("visibilitychange", take);
+      void lock?.release().catch(() => {});
+    };
+  }, []);
+}
+
+/** Full-screen mixing view: everything on one screen, tap each measure as you pour. */
+export function MakeIt({
+  id,
+  name,
+  initialServings,
+  prep,
+  lines,
+  steps,
+}: {
+  id: number;
+  name: string;
+  initialServings: number;
+  prep: { icon: IconName; label: string; value: string }[];
+  lines: Line[];
+  steps: string[];
+}) {
+  const [servings, setServings] = useState(initialServings);
+  const [units, setUnits] = useUnits();
+  const [poured, setPoured] = useState<Set<number>>(new Set());
+  const [step, setStep] = useState(0);
+  useWakeLock();
+
+  useEffect(() => {
+    const html = document.documentElement;
+    const before = html.style.overflow;
+    html.style.overflow = "hidden";
+    return () => {
+      html.style.overflow = before;
+    };
+  }, []);
+
+  const toggle = (lineId: number) =>
+    setPoured((p) => {
+      const next = new Set(p);
+      if (next.has(lineId)) next.delete(lineId);
+      else next.add(lineId);
+      return next;
+    });
+
+  return (
+    <div className="fixed inset-0 z-30 flex flex-col bg-lounge-bg px-4 pt-[calc(env(safe-area-inset-top)+8px)] pb-[calc(env(safe-area-inset-bottom)+12px)]">
+      <div className="mx-auto flex h-full w-full max-w-xl min-h-0 flex-col gap-3">
+        <header className="flex h-12 flex-none items-center gap-2">
+          <Link href={`/recipes/${id}`} aria-label="Close" className="-ml-2 flex size-11 flex-none items-center justify-center text-lounge-muted">
+            <Icon name="close" size={22} />
+          </Link>
+          <h1 className="min-w-0 flex-1 truncate text-center font-display text-[21px] font-semibold">{name}</h1>
+          <div className="grid w-[88px] flex-none grid-cols-2 gap-0.5 rounded-full border border-lounge-line p-0.5" role="radiogroup" aria-label="Units">
+            {(["oz", "ml"] as const).map((u) => (
+              <button
+                key={u}
+                type="button"
+                role="radio"
+                aria-checked={units === u}
+                onClick={() => setUnits(u)}
+                className={`h-8 rounded-full text-[14px] font-semibold ${units === u ? "bg-lounge-gold text-lounge-bg" : "text-lounge-muted"}`}
+              >
+                {u}
+              </button>
+            ))}
+          </div>
+        </header>
+
+        <section aria-label="Get ready" className="flex-none overflow-hidden rounded-[14px] border border-lounge-line bg-lounge-surface">
+          <ul className="grid grid-cols-3">
+            {prep.filter((p) => p.label !== "Garnish").map((p) => (
+              <li key={p.label} className="flex min-w-0 flex-col items-center gap-0.5 border-r border-lounge-line px-1 py-2 last:border-r-0">
+                <span className="text-lounge-gold">
+                  <Icon name={p.icon} size={22} />
+                </span>
+                <span className="text-[10px] font-bold tracking-[0.1em] text-lounge-muted uppercase">{p.label}</span>
+                <span className="w-full truncate text-center text-[14px] font-semibold text-lounge-text">{p.value}</span>
+              </li>
+            ))}
+          </ul>
+          {prep
+            .filter((p) => p.label === "Garnish")
+            .map((p) => (
+              <p key={p.label} className="flex h-10 items-center gap-2.5 border-t border-lounge-line px-3.5">
+                <span className="flex-none text-lounge-gold">
+                  <Icon name={p.icon} size={20} />
+                </span>
+                <span className="flex-none text-[10px] font-bold tracking-[0.1em] text-lounge-muted uppercase">{p.label}</span>
+                <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-lounge-text">{p.value}</span>
+              </p>
+            ))}
+        </section>
+
+        <ul className="flex min-h-0 flex-1 flex-col gap-2" aria-label="Pour">
+          {lines.map((l) => {
+            const m = formatMeasure(l.amount, l.unit, servings, units);
+            const done = poured.has(l.id);
+            const sub = [l.note, l.optional ? "optional" : null].filter(Boolean).join(" · ");
+            return (
+              <li key={l.id} className="flex max-h-[92px] min-h-[52px] flex-1">
+                <button
+                  type="button"
+                  aria-pressed={done}
+                  onClick={() => toggle(l.id)}
+                  className={`flex w-full items-center gap-3 rounded-[14px] border px-3.5 text-left transition-colors ${
+                    done ? "border-lounge-line bg-lounge-surface/40" : "border-lounge-gold/70 bg-lounge-surface"
+                  }`}
+                >
+                  <span
+                    className={`flex size-8 flex-none items-center justify-center rounded-full border ${
+                      done ? "border-lounge-gold bg-lounge-gold text-lounge-bg" : "border-lounge-line text-transparent"
+                    }`}
+                  >
+                    <Icon name="check" size={18} />
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className={`truncate text-[18px] font-semibold ${done ? "text-lounge-muted line-through" : "text-lounge-text"}`}>{l.name}</span>
+                    {sub || m.detail ? (
+                      <span className="truncate text-[13px] text-lounge-muted">{[sub, m.detail].filter(Boolean).join(" · ")}</span>
+                    ) : null}
+                  </span>
+                  <span className={`flex-none text-[26px] font-bold whitespace-nowrap tabular-nums ${done ? "text-lounge-muted" : "text-lounge-gold"}`}>
+                    {m.amount}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+
+        {steps.length ? (
+          <section aria-label="Method" className="flex h-[112px] flex-none items-stretch gap-1 rounded-[14px] border border-lounge-line bg-lounge-surface">
+            <button
+              type="button"
+              aria-label="Previous step"
+              disabled={step === 0}
+              onClick={() => setStep(step - 1)}
+              className="flex w-10 flex-none items-center justify-center text-lounge-gold disabled:text-lounge-line"
+            >
+              <Icon name="back" size={22} />
+            </button>
+            <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 py-2">
+              <p className="eyebrow">
+                Step {step + 1} of {steps.length}
+              </p>
+              <p className="line-clamp-3 text-[16px] leading-snug text-lounge-text">{steps[step]}</p>
+            </div>
+            <button
+              type="button"
+              aria-label="Next step"
+              disabled={step >= steps.length - 1}
+              onClick={() => setStep(step + 1)}
+              className="flex w-10 flex-none items-center justify-center text-lounge-gold disabled:text-lounge-line"
+            >
+              <Icon name="next" size={22} />
+            </button>
+          </section>
+        ) : null}
+
+        <footer className="flex flex-none items-center gap-2">
+          <div className="grid min-w-0 flex-1 grid-cols-4 gap-1 rounded-full border border-lounge-line p-1" role="radiogroup" aria-label="How many drinks">
+            {SERVINGS.map((n) => (
+              <button
+                key={n}
+                type="button"
+                role="radio"
+                aria-checked={servings === n}
+                onClick={() => setServings(n)}
+                className={`h-10 rounded-full text-[15px] font-semibold whitespace-nowrap ${
+                  servings === n ? "bg-lounge-gold text-lounge-bg" : "text-lounge-muted"
+                }`}
+              >
+                ×{n}
+              </button>
+            ))}
+          </div>
+          <Link
+            href={`/recipes/${id}`}
+            className="flex h-12 w-[104px] flex-none items-center justify-center rounded-full bg-lounge-gold font-display text-[17px] font-semibold text-lounge-bg"
+          >
+            Done
+          </Link>
+        </footer>
+      </div>
+    </div>
+  );
+}
