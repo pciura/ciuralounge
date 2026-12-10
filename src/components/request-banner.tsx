@@ -13,7 +13,16 @@ function barNote(a: Availability | null): string {
 }
 
 /** The other person asked for a drink: top of Make Now, with Make It right there. */
-export function RequestBanner({ request: r, availability: a }: { request: DrinkRequest; availability: Availability | null }) {
+export function RequestBanner({
+  request: r,
+  availability: a,
+  limited = false,
+}: {
+  request: DrinkRequest;
+  availability: Availability | null;
+  /** They've had three cocktails tonight: house rules say no more. */
+  limited?: boolean;
+}) {
   const swap = a && a.status === "swap" ? swapParam(a.swaps) : "";
   return (
     <section aria-label={`${r.by.name}'s request`} className="flex flex-col gap-3 rounded-[14px] border bg-lounge-surface p-3.5" style={{ borderColor: r.by.color }}>
@@ -27,7 +36,7 @@ export function RequestBanner({ request: r, availability: a }: { request: DrinkR
           </span>
           <span className="truncate font-display text-[20px] font-semibold text-lounge-text">{r.recipeName.length <= 14 ? `${r.recipeName}, Please` : r.recipeName}</span>
           <span className="truncate text-[13px] text-lounge-muted">
-            {r.at} · {barNote(a)}
+            {limited ? `${r.by.name} has had three tonight · Water next` : `${r.at} · ${barNote(a)}`}
           </span>
         </span>
         <span className="flex-none text-lounge-gold">
@@ -35,11 +44,17 @@ export function RequestBanner({ request: r, availability: a }: { request: DrinkR
         </span>
       </Link>
       <div className="grid grid-cols-2 gap-2.5">
-        <form action={makeRequested.bind(null, r.id, swap)}>
-          <button type="submit" className="h-11 w-full rounded-full bg-lounge-gold text-[15px] font-bold text-lounge-bg">
-            Make It
-          </button>
-        </form>
+        {limited ? (
+          <span className="flex h-11 items-center justify-center rounded-full border border-dashed border-lounge-line px-2 text-[14px] font-semibold whitespace-nowrap text-lounge-muted">
+            Three Tonight
+          </span>
+        ) : (
+          <form action={makeRequested.bind(null, r.id, swap)}>
+            <button type="submit" className="h-11 w-full rounded-full bg-lounge-gold text-[15px] font-bold text-lounge-bg">
+              Make It
+            </button>
+          </form>
+        )}
         <form action={notTonight.bind(null, r.id)}>
           <button type="submit" className="h-11 w-full rounded-full border border-lounge-line text-[15px] font-bold text-lounge-muted">
             Not Tonight

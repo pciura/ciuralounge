@@ -248,3 +248,18 @@ export const buyingGuides = sqliteTable("buying_guides", {
   picks: text("picks").notNull(),
   createdAt: createdAt(),
 });
+
+/** One drink had by one person, for the three-drink house rule. A night runs until 5 AM. */
+export const rounds = sqliteTable("rounds", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  personId: integer("person_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  recipeId: integer("recipe_id")
+    .notNull()
+    .references(() => recipes.id, { onDelete: "cascade" }),
+  barDay: text("bar_day").notNull(),
+  /** "make": opened Make It for themselves; "request": someone made their request. */
+  source: text("source", { enum: ["make", "request"] }).notNull(),
+  createdAt: createdAt(),
+});

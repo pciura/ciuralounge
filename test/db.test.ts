@@ -23,6 +23,7 @@ describe("database", () => {
       "ratings",
       "recipe_ingredients",
       "recipes",
+      "rounds",
       "settings",
       "substitutes",
       "tastings",

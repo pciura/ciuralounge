@@ -11,6 +11,8 @@ import { lastMade } from "@/server/tastings";
 import { today } from "@/server/today";
 import { daysAgo } from "@/lib/when";
 import { RequestBanner, MyRequestNote } from "@/components/request-banner";
+import { LastCall } from "@/components/last-call";
+import { roundsTonight, ROUND_LIMIT } from "@/server/rounds";
 import { Icon } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +22,7 @@ export default async function MakeNowPage() {
   const everything = availability();
   const byId = new Map(everything.map((a) => [a.recipe.id, a]));
   const asks = me ? requestsForMe(me.id) : [];
+  const myRounds = me ? roundsTonight(me.id).length : 0;
   const mine = me ? myRequest(me.id) : null;
   const made = lastMade();
   const day = today();
@@ -39,10 +42,16 @@ export default async function MakeNowPage() {
     <div className="flex flex-col gap-5">
       <Logo />
       {asks.map((r) => (
-        <RequestBanner key={r.id} request={r} availability={byId.get(r.recipeId) ?? null} />
+        <RequestBanner
+          key={r.id}
+          request={r}
+          availability={byId.get(r.recipeId) ?? null}
+          limited={!byId.get(r.recipeId)?.recipe.mocktail && roundsTonight(r.by.id).length >= ROUND_LIMIT}
+        />
       ))}
       <PageTitle center eyebrow="Good evening. The bar is open." title="What Can We Make Tonight?" />
       {mine ? <MyRequestNote request={mine} /> : null}
+      {myRounds >= ROUND_LIMIT ? <LastCall count={myRounds} /> : null}
       {ready.length + withSwap.length ? (
         <Link
           href="/surprise"

@@ -1,6 +1,7 @@
 import { and, desc, eq, ne } from "drizzle-orm";
 import { getDb, type Db } from "./db";
 import { drinkRequests, recipes, users } from "./db/schema";
+import { addRound, mayHave } from "./rounds";
 
 const db = (d?: Db) => d ?? getDb().db;
 const TZ = () => process.env.TZ || "America/New_York";
@@ -56,11 +57,13 @@ function tonight(where: ReturnType<typeof and>, d?: Db): DrinkRequest[] {
   }));
 }
 
-/** Asks for a drink tonight. One request at a time: a new one replaces your open one. */
+/** Asks for a drink tonight. One request at a time: a new one replaces your open one. Refused after three cocktails. */
 export function requestDrink(recipeId: number, personId: number, d?: Db, now = new Date()): boolean {
   const conn = db(d);
   if (!conn.select({ id: recipes.id }).from(recipes).where(eq(recipes.id, recipeId)).get()) return false;
   if (!conn.select({ id: users.id }).from(users).where(eq(users.id, personId)).get()) return false;
+  // House rules: after three cocktails tonight, no more cocktail requests.
+  if (!mayHave(personId, recipeId, d, now)) return false;
   conn.transaction((tx) => {
     tx.delete(drinkRequests)
       .where(and(eq(drinkRequests.requestedBy, personId), eq(drinkRequests.barDay, barDay(now)), eq(drinkRequests.status, "open")))
@@ -85,6 +88,8 @@ export function answerRequest(id: number, personId: number, status: "made" | "de
   const conn = db(d);
   const r = conn.select().from(drinkRequests).where(eq(drinkRequests.id, id)).get();
   if (!r || r.status !== "open" || r.requestedBy === personId) return null;
+  // Making it counts as one of their three tonight; if they've had three since asking, it can't be made.
+  if (status === "made" && !addRound(r.requestedBy, r.recipeId, "request", d, now)) return null;
   conn.update(drinkRequests).set({ status, answeredBy: personId, answeredAt: now.toISOString() }).where(eq(drinkRequests.id, id)).run();
   return r.recipeId;
 }

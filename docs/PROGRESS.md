@@ -95,6 +95,12 @@
 ## Done (move and crop drink photos, Paul 2026-12-10)
 - New drink photo (camera or library): a Move and Zoom screen (drag, pinch, slider) picks the square; it's sent as fractions (`crop`) and the server cuts `sq`/`th` from it. `full` keeps the whole picture, so "Adjust" on the recipe photo re-crops any time (`recrop=1`, new key with the same time stamp). The chosen crop is kept in `/data/photos/<key>-crop.json` so Adjust starts where it was left. No database change.
 
+## Done (three-drink hard stop + tip line, Paul 2026-12-10)
+- New table `rounds` (drizzle/0010_rounds.sql): one row per cocktail had by a person, per bar night (until 5 AM). Mocktails never count.
+- Counted when: you open Make It for a cocktail (re-opening the same drink within 30 min counts once), or someone makes your request (counts for the one who asked; Make It from the banner opens with ?req=1 so it isn't counted twice).
+- After three: Request This Drink (cocktails) is refused and replaced by the "That's Three Tonight" card; Make It shows the card instead of the mixing screen; a request banner for someone at three shows "Three Tonight" instead of Make It; Make Now shows the card; Surprise Me picks a mocktail. Logging/rating is never blocked.
+- Request confirmation on the recipe card adds "Don't forget to tip the bartender."
+
 ## Next
 - Taste dots (Paul 2026-12-10): sweet/sour/bitter/... colored dots on lists and chips on the card, filters; mockup first.
 - Step 8: Paul's favorite recipes.

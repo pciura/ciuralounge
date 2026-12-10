@@ -16,6 +16,8 @@ import { myRequest } from "@/server/requests";
 import { today } from "@/server/today";
 import { daysAgo } from "@/lib/when";
 import { RequestButton } from "./request-button";
+import { LastCall } from "@/components/last-call";
+import { roundsTonight, ROUND_LIMIT } from "@/server/rounds";
 import { DrinkHero } from "./drink-hero";
 import { readCrop } from "@/server/photos";
 import { TastingLog } from "./tasting-log";
@@ -125,7 +127,9 @@ export default async function RecipePage({ params, searchParams }: Props) {
         </Link>
       ) : null}
 
-      {me && others.length ? (
+      {me && !r.mocktail && roundsTonight(me.id).length >= ROUND_LIMIT ? (
+        <LastCall count={roundsTonight(me.id).length} />
+      ) : me && others.length ? (
         <RequestButton
           requested={myOpen?.recipeId === r.id}
           othersNames={others.map((p) => p.name).join(" and ")}

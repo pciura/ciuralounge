@@ -32,6 +32,7 @@ export function RequestButton({
         <Icon name="send" size={18} />
         {pending ? "One Moment…" : requested ? "Requested" : "Request This Drink"}
       </button>
+      {requested ? <p className="text-center text-[13px] font-semibold text-lounge-gold italic">Don&apos;t forget to tip the bartender.</p> : null}
       <p className="text-center text-[13px] text-lounge-muted">
         {requested
           ? `${othersNames} sees it on Make Now. Tap to take it back.`

@@ -1,0 +1,65 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { openDb, type Db } from "@/server/db";
+import { listRecipes } from "@/server/recipes";
+import { answerRequest, requestDrink, requestsForMe } from "@/server/requests";
+import { addRound, atLimit, mayHave, roundsTonight } from "@/server/rounds";
+
+let db: Db;
+const PAUL = 1;
+const FLENDY = 2;
+const at = (iso: string) => new Date(iso);
+const t = (min: number) => new Date(Date.parse("2026-12-11T02:00:00Z") + min * 60_000); // 9 PM New York, plus minutes
+beforeEach(() => {
+  process.env.TZ = "America/New_York";
+  db = openDb(":memory:").db;
+});
+const id = (name: string) => listRecipes(db).find((r) => r.name === name)!.id;
+
+describe("three drinks a guest", () => {
+  it("counts cocktails, not mocktails, and stops at three", () => {
+    expect(addRound(PAUL, id("Negroni"), "make", db, t(0))).toBe(true);
+    expect(addRound(PAUL, id("Shirley Temple"), "make", db, t(5))).toBe(true);
+    expect(addRound(PAUL, id("Paloma"), "make", db, t(40))).toBe(true);
+    expect(addRound(PAUL, id("Margarita"), "make", db, t(80))).toBe(true);
+    expect(roundsTonight(PAUL, db, t(81)).map((r) => r.name)).toEqual(["Negroni", "Paloma", "Margarita"]);
+    expect(atLimit(PAUL, db, t(81))).toBe(true);
+    expect(addRound(PAUL, id("Manhattan"), "make", db, t(90))).toBe(false);
+    expect(mayHave(PAUL, id("Shirley Temple"), db, t(90))).toBe(true);
+    expect(atLimit(FLENDY, db, t(90))).toBe(false);
+  });
+
+  it("opening Make It again for the same drink is the same round", () => {
+    addRound(PAUL, id("Negroni"), "make", db, t(0));
+    addRound(PAUL, id("Negroni"), "make", db, t(10));
+    expect(roundsTonight(PAUL, db, t(11))).toHaveLength(1);
+    addRound(PAUL, id("Negroni"), "make", db, t(50));
+    expect(roundsTonight(PAUL, db, t(51))).toHaveLength(2);
+  });
+
+  it("resets at 5 AM", () => {
+    for (const [i, n] of ["Negroni", "Paloma", "Margarita"].entries()) addRound(PAUL, id(n), "make", db, t(i * 40));
+    expect(atLimit(PAUL, db, at("2026-12-11T09:30:00Z"))).toBe(true); // 4:30 AM
+    expect(atLimit(PAUL, db, at("2026-12-11T10:30:00Z"))).toBe(false); // 5:30 AM
+  });
+
+  it("a made request counts for the one who asked, and stops after three", () => {
+    for (const [i, n] of ["Negroni", "Paloma"].entries()) addRound(FLENDY, id(n), "make", db, t(i * 40));
+    expect(requestDrink(id("Margarita"), FLENDY, db, t(90))).toBe(true);
+    const r = requestsForMe(PAUL, db, t(91))[0]!;
+    expect(answerRequest(r.id, PAUL, "made", db, t(92))).toBe(id("Margarita"));
+    expect(roundsTonight(FLENDY, db, t(93))).toHaveLength(3);
+    expect(roundsTonight(PAUL, db, t(93))).toHaveLength(0);
+    expect(requestDrink(id("Manhattan"), FLENDY, db, t(100))).toBe(false);
+    expect(requestDrink(id("Shirley Temple"), FLENDY, db, t(100))).toBe(true);
+  });
+
+  it("an open request can't be made once they've had three since asking", () => {
+    addRound(FLENDY, id("Negroni"), "make", db, t(0));
+    requestDrink(id("Margarita"), FLENDY, db, t(5));
+    addRound(FLENDY, id("Paloma"), "make", db, t(40));
+    addRound(FLENDY, id("Manhattan"), "make", db, t(80));
+    const r = requestsForMe(PAUL, db, t(90))[0]!;
+    expect(answerRequest(r.id, PAUL, "made", db, t(91))).toBeNull();
+    expect(answerRequest(r.id, PAUL, "declined", db, t(92))).toBe(id("Margarita"));
+  });
+});

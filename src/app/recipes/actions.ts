@@ -147,7 +147,7 @@ export async function makeRequested(requestId: number, swap: string) {
   if (!me) throw new Error("Pick who you are first");
   const recipeId = answerRequest(ingredientId(requestId), me.id, "made");
   revalidatePath("/", "layout");
-  if (recipeId) redirect(`/recipes/${recipeId}/make${/^[\d,-]+$/.test(swap) && swap ? `?swap=${swap}` : ""}`);
+  if (recipeId) redirect(`/recipes/${recipeId}/make?req=1${/^[\d,-]+$/.test(swap) && swap ? `&swap=${swap}` : ""}`);
 }
 
 export async function notTonight(requestId: number) {
