@@ -286,5 +286,9 @@ export const storyPhotos = sqliteTable("story_photos", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   photo: text("photo").notNull(),
   stage: text("stage", { enum: STORY_STAGES }).notNull().default("finished"),
+  /** Order in the carousel (the bartender arranges them). */
+  sortOrder: integer("sort_order").notNull().default(0),
+  /** How it's framed in the carousel: a crop {x,y,w,h} as fractions of the photo, {"whole":true}, or null (centred). The photo itself isn't changed. */
+  framing: text("framing"),
   createdAt: createdAt(),
 });

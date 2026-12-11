@@ -58,3 +58,52 @@ describe("the P.S.", () => {
     expect(getStory(db).ps).toBe("Tip well.");
   });
 });
+
+describe("arranging and framing the story photos", () => {
+  it("keeps the order the bartender picks, and new photos go last", async () => {
+    const { openDb } = await import("@/server/db");
+    const s = await import("@/server/story");
+    const d = openDb(":memory:").db;
+    const a = s.addStoryPhoto("s1-aaaaaaa0000", "finished", d)!;
+    const b = s.addStoryPhoto("s1-bbbbbbb0000", "progress", d)!;
+    const c = s.addStoryPhoto("s1-ccccccc0000", "finished", d)!;
+    expect(s.listStoryPhotos(d).map((p) => p.id)).toEqual([a, b, c]);
+    expect(s.setStoryOrder([c, a, b], d)).toBe(true);
+    expect(s.listStoryPhotos(d).map((p) => p.id)).toEqual([c, a, b]);
+    expect(s.setStoryOrder([c, a], d)).toBe(false);
+    expect(s.setStoryOrder([c, a, a], d)).toBe(false);
+    const e = s.addStoryPhoto("s1-eeeeeee0000", "progress", d)!;
+    expect(s.listStoryPhotos(d).map((p) => p.id)).toEqual([c, a, b, e]);
+  });
+
+  it("frames a photo without changing it, and reads only sensible framings", async () => {
+    const { openDb } = await import("@/server/db");
+    const s = await import("@/server/story");
+    const { parseFraming } = await import("@/lib/story-text");
+    const d = openDb(":memory:").db;
+    const id = s.addStoryPhoto("s1-aaaaaaa0000", "finished", d)!;
+    expect(s.listStoryPhotos(d)[0]!.framing).toBeNull();
+    s.setStoryFraming(id, { x: 0, y: 0.2, w: 1, h: 0.32 }, d);
+    expect(s.listStoryPhotos(d)[0]).toMatchObject({ photo: "s1-aaaaaaa0000", framing: { x: 0, y: 0.2, w: 1, h: 0.32 } });
+    s.setStoryFraming(id, { whole: true }, d);
+    expect(s.listStoryPhotos(d)[0]!.framing).toEqual({ whole: true });
+    s.setStoryFraming(id, null, d);
+    expect(s.listStoryPhotos(d)[0]!.framing).toBeNull();
+    expect(parseFraming('{"x":0.5,"y":0,"w":0.8,"h":1}')).toBeNull();
+    expect(parseFraming("nope")).toBeNull();
+  });
+});
+
+describe("portrait photo in the 16:9 frame", () => {
+  it("covers the frame and moves up and down", async () => {
+    const { clampView, viewToCrop, cropToView } = await import("@/components/photo-crop");
+    // 900 x 1600 portrait photo in a 320 x 180 frame: at zoom 1 it is 320 x 568.9, so only up/down moves.
+    const v = clampView({ z: 1, ox: 40, oy: -200 }, 900, 1600, 320, 180);
+    expect(v.ox).toBe(0);
+    expect(v.oy).toBe(-200);
+    const c = viewToCrop(v, 900, 1600, 320, 180);
+    expect(c.w).toBe(1);
+    expect(c.h).toBeCloseTo(180 / 568.89, 3);
+    expect(cropToView(c, 900, 1600, 320, 180).oy).toBeCloseTo(-200, 0);
+  });
+});

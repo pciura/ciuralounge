@@ -6,10 +6,11 @@ import { Icon } from "@/components/icons";
 import { Ornament } from "@/components/page-header";
 import { PhotoViewer } from "@/components/photo-viewer";
 import { photoSrc, shrinkPhoto, uploadStoryPhoto } from "@/lib/photo-upload";
-import { storyParts, type Story, type StoryPhoto, type StoryStage } from "@/lib/story-text";
+import { STORY_ASPECT, storyParts, type Story, type StoryPhoto, type StoryStage } from "@/lib/story-text";
+import { PhotoCrop } from "@/components/photo-crop";
 import { Sheet } from "./add-by-photo";
 import { field } from "./add-bottle";
-import { deleteStoryPhoto, moveStoryPhoto, saveStoryForm } from "./story-actions";
+import { arrangeStoryPhotos, deleteStoryPhoto, frameStoryPhoto, moveStoryPhoto, saveStoryForm } from "./story-actions";
 
 const pill =
   "flex h-10 flex-none items-center gap-1.5 rounded-full border border-lounge-line px-4 text-[14px] font-semibold text-lounge-text disabled:opacity-50";
@@ -33,15 +34,28 @@ function Text({ text }: { text: string }) {
  * "Our Story": photos of building the bar and the finished bar (swipe through them), the story,
  * a line about Paul, the fun fact, and Edit. Short enough for one phone screen.
  */
-export function OurStory({ story, photos, max }: { story: Story; photos: StoryPhoto[]; max: { body: number; about: number; fact: number; ps: number } }) {
+export function OurStory({
+  story,
+  photos,
+  max,
+  canArrange = false,
+}: {
+  story: Story;
+  photos: StoryPhoto[];
+  max: { body: number; about: number; fact: number; ps: number };
+  /** The bartender can change the order and framing of the photos. */
+  canArrange?: boolean;
+}) {
   const [editing, setEditing] = useState(false);
+  const [arranging, setArranging] = useState(false);
   const [viewing, setViewing] = useState<number | null>(null);
-  const ordered = [...photos.filter((p) => p.stage === "progress"), ...photos.filter((p) => p.stage === "finished")];
+  const ordered = photos;
   const open = ordered.find((p) => p.id === viewing) ?? null;
 
   return (
     <>
-      <Carousel photos={ordered} onOpen={setViewing} />
+      <Carousel photos={ordered} onOpen={setViewing} onArrange={canArrange && photos.length ? () => setArranging(true) : null} />
+      {arranging ? <ArrangePhotos photos={photos} onClose={() => setArranging(false)} /> : null}
       <section
         aria-label="Our story"
         className="flex flex-col gap-2.5 rounded-[14px] border border-lounge-gold bg-lounge-surface px-4 pt-3.5 pb-4 shadow-[inset_0_0_0_4px_var(--color-lounge-surface),inset_0_0_0_5px_var(--color-lounge-line)]"
@@ -83,7 +97,7 @@ export function OurStory({ story, photos, max }: { story: Story; photos: StoryPh
 }
 
 /** Swipe through the photos; the last card adds more. */
-function Carousel({ photos, onOpen }: { photos: StoryPhoto[]; onOpen: (id: number) => void }) {
+function Carousel({ photos, onOpen, onArrange }: { photos: StoryPhoto[]; onOpen: (id: number) => void; onArrange: (() => void) | null }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const strip = useRef<HTMLDivElement>(null);
@@ -141,8 +155,7 @@ function Carousel({ photos, onOpen }: { photos: StoryPhoto[]; onOpen: (id: numbe
           <div ref={strip} onScroll={onScroll} className="flex aspect-[16/9] snap-x snap-mandatory overflow-x-auto rounded-[14px] [scrollbar-width:none]">
             {photos.map((p) => (
               <button key={p.id} type="button" onClick={() => onOpen(p.id)} aria-label={`Open photo: ${LABEL[p.stage]}`} className="relative size-full flex-none snap-center bg-lounge-bg">
-                {/* eslint-disable-next-line @next/next/no-img-element -- resized WebP */}
-                <img src={photoSrc(p.photo, "full")} alt="" loading="lazy" className="size-full object-cover" />
+                <StoryImage photo={p} />
                 <span className="absolute bottom-2.5 left-2.5 rounded-full bg-black/65 px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap text-lounge-text">
                   {LABEL[p.stage]}
                 </span>
@@ -155,6 +168,12 @@ function Carousel({ photos, onOpen }: { photos: StoryPhoto[]; onOpen: (id: numbe
               <span key={i} className={`size-1.5 rounded-full ${i === at ? "bg-lounge-gold" : "bg-lounge-line"}`} />
             ))}
           </div>
+          {onArrange ? (
+            <button type="button" onClick={onArrange} className={`${pill} self-center`}>
+              <Icon name="crop" size={18} />
+              Arrange and Frame
+            </button>
+          ) : null}
         </>
       ) : (
         <div className="h-[132px]">{add}</div>
@@ -289,5 +308,124 @@ function EditStory({ story, max, onClose }: { story: Story; max: { body: number;
         {pending ? "Saving…" : "Save"}
       </button>
     </Sheet>
+  );
+}
+
+/** One photo in the carousel's 16:9 frame, as the bartender framed it (the photo file itself is untouched). */
+export function StoryImage({ photo }: { photo: StoryPhoto }) {
+  const src = photoSrc(photo.photo, "full");
+  const f = photo.framing;
+  if (f && "whole" in f)
+    return (
+      <span className="absolute inset-0 overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element -- resized WebP, blurred to fill the sides */}
+        <img src={src} alt="" loading="lazy" aria-hidden="true" className="absolute inset-0 size-full scale-110 object-cover opacity-45 blur-xl" />
+        {/* eslint-disable-next-line @next/next/no-img-element -- resized WebP */}
+        <img src={src} alt="" loading="lazy" className="absolute inset-0 size-full object-contain" />
+      </span>
+    );
+  if (f)
+    return (
+      <span className="absolute inset-0 overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element -- resized WebP, framed by the bartender */}
+        <img
+          src={src}
+          alt=""
+          loading="lazy"
+          className="absolute max-w-none"
+          style={{ width: `${100 / f.w}%`, height: `${100 / f.h}%`, left: `${(-f.x / f.w) * 100}%`, top: `${(-f.y / f.h) * 100}%` }}
+        />
+      </span>
+    );
+  // eslint-disable-next-line @next/next/no-img-element -- resized WebP
+  return <img src={src} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />;
+}
+
+/** Bartender only: put the photos in order (arrows) and frame each one for the 16:9 carousel. */
+function ArrangePhotos({ photos, onClose }: { photos: StoryPhoto[]; onClose: () => void }) {
+  const router = useRouter();
+  const [list, setList] = useState(photos);
+  const [framing, setFraming] = useState<StoryPhoto | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  const move = (i: number, by: -1 | 1) => {
+    const j = i + by;
+    if (j < 0 || j >= list.length) return;
+    const next = [...list];
+    [next[i], next[j]] = [next[j]!, next[i]!];
+    setList(next);
+    setError(null);
+    start(async () => {
+      try {
+        await arrangeStoryPhotos(next.map((p) => p.id));
+        router.refresh();
+      } catch {
+        setError("That didn't save. Close and try again.");
+      }
+    });
+  };
+  const frame = (p: StoryPhoto, value: string) =>
+    start(async () => {
+      try {
+        await frameStoryPhoto(p.id, value);
+        const parsed = value ? (JSON.parse(value) as StoryPhoto["framing"]) : null;
+        setList((l) => l.map((x) => (x.id === p.id ? { ...x, framing: parsed } : x)));
+        setFraming(null);
+        router.refresh();
+      } catch {
+        setError("That didn't save. Try again.");
+      }
+    });
+
+  const arrow = "flex size-10 flex-none items-center justify-center rounded-full border border-lounge-line text-lounge-text disabled:opacity-30";
+  return (
+    <>
+      <Sheet title="Arrange and Frame" onClose={onClose}>
+        <p className="text-[15px] text-lounge-muted">Use the arrows to change the order. Frame a photo to choose what shows, or show the whole photo.</p>
+        <ol className="flex flex-col gap-2.5">
+          {list.map((p, i) => (
+            <li key={p.id} className="flex items-center gap-2.5">
+              <span className="relative aspect-[16/9] w-[88px] flex-none overflow-hidden rounded-[8px] bg-lounge-bg">
+                <StoryImage photo={p} />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="text-[14px] font-semibold text-lounge-text">{i + 1}</span>
+                <span className="truncate text-[13px] text-lounge-muted">{p.stage === "progress" ? "Workshop" : "Finished"}</span>
+              </span>
+              <button type="button" onClick={() => setFraming(p)} disabled={pending} aria-label={`Frame photo ${i + 1}`} className={arrow}>
+                <Icon name="crop" size={18} />
+              </button>
+              <button type="button" onClick={() => move(i, -1)} disabled={pending || i === 0} aria-label={`Move photo ${i + 1} earlier`} className={arrow}>
+                <span className="rotate-90">
+                  <Icon name="back" size={18} />
+                </span>
+              </button>
+              <button type="button" onClick={() => move(i, 1)} disabled={pending || i === list.length - 1} aria-label={`Move photo ${i + 1} later`} className={arrow}>
+                <span className="rotate-90">
+                  <Icon name="next" size={18} />
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        {error ? <p className="text-[14px] text-lounge-amber">{error}</p> : null}
+        <button type="button" onClick={onClose} className="h-12 flex-none rounded-full bg-lounge-gold text-[16px] font-bold text-lounge-bg">
+          Done
+        </button>
+      </Sheet>
+      {framing ? (
+        <PhotoCrop
+          src={photoSrc(framing.photo, "full")}
+          aspect={STORY_ASPECT}
+          initial={framing.framing && !("whole" in framing.framing) ? framing.framing : null}
+          busy={pending}
+          error={error}
+          onCancel={() => setFraming(null)}
+          onDone={(crop) => frame(framing, JSON.stringify(crop))}
+          onWhole={() => frame(framing, JSON.stringify({ whole: true }))}
+        />
+      ) : null}
+    </>
   );
 }

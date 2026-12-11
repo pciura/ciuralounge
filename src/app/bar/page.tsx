@@ -6,6 +6,7 @@ import { Segmented } from "@/components/segmented";
 import { listBar, listGlasses } from "@/server/bar";
 import { labelReadingEnabled } from "@/server/label";
 import { getStory, listStoryPhotos, STORY_MAX } from "@/server/story";
+import { bartenderView } from "@/server/people";
 import { AddBottle } from "./add-bottle";
 import { AddByPhoto } from "./add-by-photo";
 import { Bottles } from "./bottles";
@@ -40,7 +41,7 @@ export default async function BarPage({ searchParams }: { searchParams: Promise<
         ]}
       />
       {showStory ? (
-        <OurStory story={getStory()} photos={listStoryPhotos()} max={STORY_MAX} />
+        <OurStory story={getStory()} photos={listStoryPhotos()} max={STORY_MAX} canArrange={await bartenderView()} />
       ) : showGlasses ? (
         <>
           <p className="text-[15px] leading-relaxed text-balance text-lounge-muted">

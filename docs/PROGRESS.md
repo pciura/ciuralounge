@@ -156,3 +156,9 @@
 - Cause: iPhone zooms the page when you tap a text box under 16 px and stays zoomed. The new Web Lookup Key box (15 px) and the Syrups bottle-size picker (15 px) did it. No page was actually wider than the screen (crawled every page at 375/390). Fix: both 16 px; `html, body { overflow-x: clip }`; test/no-zoom.test.ts fails on any input/textarea/select under 16 px.
 - Make It footer: servings + gold "Mark as Made" (logs a tasting for me today = Last Made + tasting log, then opens the recipe at the new entry with optional stars, "Skip"). Rate It button removed from Make It (stars now come after). Serve It (requests) unchanged but now also logs a tasting. Rounds/3-drink counting unchanged (still on opening Make It, or on Serve It for requests).
 - Safety copy: /data/cocktails-before-mark-made.db.
+
+## Our Story: arrange and frame photos (2026-12-11, Paul)
+- story_photos gets sort_order + framing (migration 0015; existing order kept: workshop first, then finished). New photos go last.
+- Bartender only (bartenderView; server actions check the role): "Arrange and Frame" under the carousel opens a sheet with up/down arrows and a Frame button per photo. Frame = PhotoCrop in the carousel's 16:9 shape (PhotoCrop now takes `aspect`), or "Show the Whole Photo" (contained, blurred fill behind, good for portrait shots).
+- The photo file is never changed: framing is stored as fractions and applied with CSS (StoryImage), so it can be redone any time; the full-screen viewer still shows the whole original.
+- Safety copy: /data/cocktails-before-story-arrange.db.

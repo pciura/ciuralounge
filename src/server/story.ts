@@ -1,7 +1,7 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { getDb, type Db } from "./db";
 import { settings, storyPhotos } from "./db/schema";
-import type { Story, StoryPhoto, StoryStage } from "../lib/story-text";
+import { parseFraming, type Framing, type Story, type StoryPhoto, type StoryStage } from "../lib/story-text";
 
 const db = (d?: Db) => d ?? getDb().db;
 
@@ -52,13 +52,34 @@ export function saveStory(input: { body: unknown; about: unknown; fact: unknown;
   return { ok: true };
 }
 
+/** The photos in the order the bartender arranged them. */
 export function listStoryPhotos(d?: Db): StoryPhoto[] {
-  return db(d).select({ id: storyPhotos.id, photo: storyPhotos.photo, stage: storyPhotos.stage }).from(storyPhotos).orderBy(asc(storyPhotos.id)).all();
+  return db(d)
+    .select({ id: storyPhotos.id, photo: storyPhotos.photo, stage: storyPhotos.stage, framing: storyPhotos.framing })
+    .from(storyPhotos)
+    .orderBy(asc(storyPhotos.sortOrder), asc(storyPhotos.id))
+    .all()
+    .map((p) => ({ ...p, framing: parseFraming(p.framing) }));
 }
 
+/** New photos go at the end. */
 export function addStoryPhoto(photo: string, stage: StoryStage, d?: Db): number | null {
   if (listStoryPhotos(d).length >= STORY_PHOTOS_MAX) return null;
-  return db(d).insert(storyPhotos).values({ photo, stage }).returning({ id: storyPhotos.id }).get().id;
+  const last = db(d).select({ n: sql<number>`coalesce(max(${storyPhotos.sortOrder}), 0)` }).from(storyPhotos).get()?.n ?? 0;
+  return db(d).insert(storyPhotos).values({ photo, stage, sortOrder: last + 1 }).returning({ id: storyPhotos.id }).get().id;
+}
+
+/** Puts the photos in this order. The list must hold every photo exactly once. */
+export function setStoryOrder(ids: number[], d?: Db): boolean {
+  const have = listStoryPhotos(d).map((p) => p.id);
+  if (ids.length !== have.length || new Set(ids).size !== ids.length || !ids.every((id) => have.includes(id))) return false;
+  db(d).transaction((tx) => ids.forEach((id, i) => tx.update(storyPhotos).set({ sortOrder: i + 1 }).where(eq(storyPhotos.id, id)).run()));
+  return true;
+}
+
+/** How one photo sits in the carousel (the photo file itself is never changed, so it can be redone any time). */
+export function setStoryFraming(id: number, framing: Framing, d?: Db): boolean {
+  return db(d).update(storyPhotos).set({ framing: framing ? JSON.stringify(framing) : null }).where(eq(storyPhotos.id, id)).run().changes > 0;
 }
 
 export function setStoryStage(id: number, stage: StoryStage, d?: Db): boolean {

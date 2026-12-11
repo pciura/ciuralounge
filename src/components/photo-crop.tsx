@@ -7,49 +7,57 @@ import type { Crop } from "@/lib/photo-upload";
 const MAX_ZOOM = 4;
 type View = { z: number; ox: number; oy: number };
 
-/** Where the image sits in a square frame of `f` px, kept so the frame is always covered. */
-export function clampView(v: View, nw: number, nh: number, f: number): View {
+/** Smallest scale that covers a frame of `f` x `fh` px. */
+const coverScale = (nw: number, nh: number, f: number, fh: number) => Math.max(f / nw, fh / nh);
+
+/** Where the image sits in a frame `f` px wide (and `fh` tall, square by default), kept so the frame is always covered. */
+export function clampView(v: View, nw: number, nh: number, f: number, fh = f): View {
   const z = Math.min(MAX_ZOOM, Math.max(1, v.z));
-  const s = (f / Math.min(nw, nh)) * z;
+  const s = coverScale(nw, nh, f, fh) * z;
   const dw = nw * s;
   const dh = nh * s;
-  const clamp = (o: number, d: number) => Math.min(0, Math.max(f - d, o));
-  return { z, ox: clamp(v.ox, dw), oy: clamp(v.oy, dh) };
+  const clamp = (o: number, d: number, frame: number) => Math.min(0, Math.max(frame - d, o));
+  return { z, ox: clamp(v.ox, dw, f), oy: clamp(v.oy, dh, fh) };
 }
 
 /** The crop the frame shows, as fractions of the image. */
-export function viewToCrop(v: View, nw: number, nh: number, f: number): Crop {
-  const s = (f / Math.min(nw, nh)) * v.z;
+export function viewToCrop(v: View, nw: number, nh: number, f: number, fh = f): Crop {
+  const s = coverScale(nw, nh, f, fh) * v.z;
   const dw = nw * s;
   const dh = nh * s;
   const r = (n: number) => Math.round(n * 10000) / 10000 + 0;
-  return { x: r(-v.ox / dw), y: r(-v.oy / dh), w: r(f / dw), h: r(f / dh) };
+  return { x: r(-v.ox / dw), y: r(-v.oy / dh), w: r(f / dw), h: r(fh / dh) };
 }
 
 /** The view that shows a saved crop again (the reverse of viewToCrop). */
-export function cropToView(c: Crop, nw: number, nh: number, f: number): View {
-  const s0 = f / Math.min(nw, nh);
-  const z = Math.min(MAX_ZOOM, Math.max(1, f / (Math.min(c.w * nw, c.h * nh) * s0)));
+export function cropToView(c: Crop, nw: number, nh: number, f: number, fh = f): View {
+  const s0 = coverScale(nw, nh, f, fh);
+  const z = Math.min(MAX_ZOOM, Math.max(1, f / (c.w * nw * s0)));
   const s = s0 * z;
-  return clampView({ z, ox: -c.x * nw * s, oy: -c.y * nh * s }, nw, nh, f);
+  return clampView({ z, ox: -c.x * nw * s, oy: -c.y * nh * s }, nw, nh, f, fh);
 }
 
-/** Full-screen "move and zoom" for a drink photo: drag to move, pinch or slide to zoom, then Use This. */
+/** Full-screen "move and zoom" for a photo: drag to move, pinch or slide to zoom, then Use This. Square unless `aspect` (width / height) says otherwise. */
 export function PhotoCrop({
   src,
+  aspect = 1,
   initial,
   busy = false,
   error,
   onCancel,
   onDone,
+  onWhole,
 }: {
   src: string;
+  aspect?: number;
   /** Where the square was last time (when adjusting a saved photo). */
   initial?: Crop | null;
   busy?: boolean;
   error?: string | null;
   onCancel: () => void;
   onDone: (crop: Crop) => void;
+  /** Optional: "Show the Whole Photo" instead of a crop (Our Story). */
+  onWhole?: () => void;
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const [f, setF] = useState(0);
@@ -70,17 +78,18 @@ export function PhotoCrop({
     };
   }, []);
 
+  const fh = f / aspect;
   const ready = nat && f > 0;
-  const set = (next: View) => nat && f && setView(clampView(next, nat.w, nat.h, f));
+  const set = (next: View) => nat && f && setView(clampView(next, nat.w, nat.h, f, fh));
   /** Zooms keeping the middle of the frame where it is. */
   const zoomTo = (z: number) => {
     if (!nat || !f) return;
-    const s0 = f / Math.min(nat.w, nat.h);
+    const s0 = coverScale(nat.w, nat.h, f, fh);
     const old = s0 * view.z;
     const nz = Math.min(MAX_ZOOM, Math.max(1, z));
     const cx = (f / 2 - view.ox) / (nat.w * old);
-    const cy = (f / 2 - view.oy) / (nat.h * old);
-    set({ z: nz, ox: f / 2 - cx * nat.w * s0 * nz, oy: f / 2 - cy * nat.h * s0 * nz });
+    const cy = (fh / 2 - view.oy) / (nat.h * old);
+    set({ z: nz, ox: f / 2 - cx * nat.w * s0 * nz, oy: fh / 2 - cy * nat.h * s0 * nz });
   };
 
   const down = (e: PointerEvent) => {
@@ -107,7 +116,7 @@ export function PhotoCrop({
     if (pointers.current.size < 2) pinch.current = null;
   };
 
-  const s = nat && f ? (f / Math.min(nat.w, nat.h)) * view.z : 0;
+  const s = nat && f ? coverScale(nat.w, nat.h, f, fh) * view.z : 0;
 
   return createPortal(
     <div
@@ -128,7 +137,8 @@ export function PhotoCrop({
           onPointerMove={move}
           onPointerUp={up}
           onPointerCancel={up}
-          className="relative aspect-square w-full touch-none overflow-hidden rounded-[14px] border border-lounge-gold bg-lounge-surface select-none"
+          style={{ aspectRatio: String(aspect) }}
+          className="relative w-full touch-none overflow-hidden rounded-[14px] border border-lounge-gold bg-lounge-surface select-none"
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- local photo being cropped */}
           <img
@@ -141,8 +151,9 @@ export function PhotoCrop({
               setNat(n);
               const fw = frame.current?.clientWidth ?? 0;
               if (fw) {
-                const sc = fw / Math.min(n.w, n.h);
-                setView(initial ? cropToView(initial, n.w, n.h, fw) : { z: 1, ox: (fw - n.w * sc) / 2, oy: (fw - n.h * sc) / 2 });
+                const fhh = fw / aspect;
+                const sc = coverScale(n.w, n.h, fw, fhh);
+                setView(initial ? cropToView(initial, n.w, n.h, fw, fhh) : { z: 1, ox: (fw - n.w * sc) / 2, oy: (fhh - n.h * sc) / 2 });
               }
             }}
             className="pointer-events-none absolute top-0 left-0 max-w-none origin-top-left"
@@ -163,6 +174,11 @@ export function PhotoCrop({
           aria-label="Zoom"
           className="w-full accent-lounge-gold"
         />
+        {onWhole ? (
+          <button type="button" onClick={onWhole} disabled={busy} className="h-11 rounded-full border border-lounge-gold text-[15px] font-semibold text-lounge-gold">
+            Show the Whole Photo
+          </button>
+        ) : null}
         {error ? <p className="text-center text-[14px] text-lounge-amber">{error}</p> : null}
         <div className="grid grid-cols-2 gap-3">
           <button type="button" onClick={onCancel} disabled={busy} className="h-12 rounded-full border border-lounge-line text-[16px] font-semibold text-lounge-text">
@@ -171,7 +187,7 @@ export function PhotoCrop({
           <button
             type="button"
             disabled={!ready || busy}
-            onClick={() => nat && onDone(viewToCrop(view, nat.w, nat.h, f))}
+            onClick={() => nat && onDone(viewToCrop(view, nat.w, nat.h, f, fh))}
             className="h-12 rounded-full bg-lounge-gold text-[16px] font-bold text-lounge-bg disabled:opacity-60"
           >
             {busy ? "Saving…" : "Use This"}
