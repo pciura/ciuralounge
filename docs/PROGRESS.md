@@ -110,6 +110,9 @@
 - The request banner's Make It now just opens Make It (?req=<request id>); the request stays open (banner stays) if you leave and come back. Make It shows "Serve It" instead of "Rate It": that marks the request made, counts it for the asker, and goes back to Make Now. The asker's note reads "Paul served your X. Cheers!"
 - Syrup bottle size stays 2½ cups (Paul checked: 4½ was a mistake).
 
+## Done (recipe source, Paul 2026-12-11)
+- Recipes have "Where It's From": type Video / Book / Website / Person (`source_type`), a name (`source`), and for Video/Website a pasted link (`source_url`, http/https only; "youtu.be/x" gets https://). Migration 0012. Edit form: in the About This Drink card. Recipe card: a line under the strength ("Video by Anders Erickson", tappable when there's a link).
+
 ## Next
 - Taste dots (Paul 2026-12-10): sweet/sour/bitter/... colored dots on lists and chips on the card, filters; mockup first.
 - Step 8: Paul's favorite recipes.

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { openDb, type Db } from "@/server/db";
 import { setInStock } from "@/server/bar";
-import { cleanRecipe, deleteRecipe, getRecipe, listRecipes, recipeForEdit, saveRecipe, setFavorite } from "@/server/recipes";
+import { cleanRecipe, cleanUrl, deleteRecipe, getRecipe, listRecipes, recipeForEdit, saveRecipe, setFavorite } from "@/server/recipes";
 import { STARTER_RECIPES } from "@/server/db/recipe-data";
 import { STARTER_MOCKTAILS } from "@/server/db/mocktail-data";
 import { recipes, settings } from "@/server/db/schema";
@@ -176,6 +176,21 @@ describe("adding and editing recipes", () => {
     const amaro = r.lines.find((l) => l.name === "Amaro Nonino")!;
     expect([amaro.category, amaro.abv, amaro.inStock]).toEqual(["liqueur", 35, false]);
     expect(listRecipes(db)).toHaveLength(26);
+  });
+
+  it("keeps where a recipe came from, with a safe link", () => {
+    const c = cleanRecipe(form({ name: "Paper Plane Two", sourceType: "video", source: "  Anders  Erickson ", sourceUrl: "youtu.be/abc123" }));
+    if (!c.ok) throw new Error(c.error);
+    const saved = saveRecipe(null, c.recipe, c.lines, null, db);
+    if (!saved.ok) throw new Error(saved.error);
+    const r = getRecipe(saved.id, db)!;
+    expect([r.sourceType, r.source, r.sourceUrl]).toEqual(["video", "Anders Erickson", "https://youtu.be/abc123"]);
+    expect(recipeForEdit(saved.id, db)).toMatchObject({ sourceType: "video", source: "Anders Erickson" });
+    expect(cleanUrl("javascript:alert(1)")).toBeNull();
+    expect(cleanUrl("not a link")).toBeNull();
+    expect(cleanUrl("https://www.diffordsguide.com/cocktails/recipe/1")).toBe("https://www.diffordsguide.com/cocktails/recipe/1");
+    const odd = cleanRecipe(form({ name: "Odd One", sourceType: "tiktok", source: "Mom" }));
+    expect(odd.ok && odd.recipe.sourceType).toBeNull();
   });
 
   it("edits a classic in place and reorders its ingredients", () => {

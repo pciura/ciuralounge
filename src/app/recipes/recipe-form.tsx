@@ -11,9 +11,17 @@ import { CATEGORIES, field } from "../bar/add-bottle";
 /** The bar form field, without its full width, for fields that sit side by side. */
 const inline = field.replace("w-full", "");
 import { removeRecipe, saveRecipeForm } from "./actions";
+import { SOURCE_LABEL, SOURCE_TYPES, type SourceType } from "@/lib/source";
 
 type Glass = { id: number; name: string; icon: string; owned: boolean };
 type BarIngredient = { name: string; category: string; abv: number; inStock: boolean };
+
+const SOURCE_HINT: Record<SourceType, string> = {
+  video: "Channel or person, e.g. Anders Erickson",
+  book: "Book title, e.g. Death & Co",
+  website: "Site name, e.g. Difford's Guide",
+  person: "Who told you, e.g. a friend or a bartender",
+};
 
 export type RecipeFormValue = {
   id: number | null;
@@ -28,6 +36,9 @@ export type RecipeFormValue = {
   tastes: TasteKey[];
   steps: string[];
   about: string | null;
+  sourceType: SourceType | null;
+  source: string | null;
+  sourceUrl: string | null;
   notes: string | null;
   lines: { name: string; amount: number | null; unit: Unit; optional: boolean; note: string | null }[];
 };
@@ -77,6 +88,9 @@ export function RecipeForm({ value, glasses, bar }: { value: RecipeFormValue; gl
   const [tastes, setTastes] = useState<TasteKey[]>(value.tastes);
   const [steps, setSteps] = useState(value.steps.join("\n"));
   const [about, setAbout] = useState(value.about ?? "");
+  const [sourceType, setSourceType] = useState<SourceType | "">(value.sourceType ?? "");
+  const [source, setSource] = useState(value.source ?? "");
+  const [sourceUrl, setSourceUrl] = useState(value.sourceUrl ?? "");
   const [notes, setNotes] = useState(value.notes ?? "");
   const [lines, setLines] = useState<Line[]>(() =>
     value.lines.length
@@ -135,6 +149,9 @@ export function RecipeForm({ value, glasses, bar }: { value: RecipeFormValue; gl
         tastes,
         steps: steps.split("\n"),
         about,
+        sourceType: sourceType || null,
+        source,
+        sourceUrl: sourceType === "video" || sourceType === "website" ? sourceUrl : "",
         notes,
         lines: out,
       });
@@ -258,6 +275,47 @@ export function RecipeForm({ value, glasses, bar }: { value: RecipeFormValue; gl
           ))}
         </select>
         <textarea value={about} onChange={(e) => setAbout(e.target.value)} rows={3} maxLength={800} placeholder="Where and when it was born, where it's popular" aria-label="About this drink" className={`${field} h-auto py-2.5 leading-snug`} />
+        <div className="flex flex-col gap-2 pt-1.5">
+          <span className="eyebrow">Where It&apos;s From</span>
+          <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Where it's from">
+            {SOURCE_TYPES.map((t) => (
+              <button
+                key={t}
+                type="button"
+                role="radio"
+                aria-checked={sourceType === t}
+                onClick={() => setSourceType(sourceType === t ? "" : t)}
+                className={`flex h-10 items-center justify-center rounded-full text-[14px] font-semibold ${
+                  sourceType === t ? "bg-lounge-gold text-lounge-bg" : "border border-lounge-line text-lounge-muted"
+                }`}
+              >
+                {SOURCE_LABEL[t]}
+              </button>
+            ))}
+          </div>
+          <input
+            value={source}
+            onChange={(e) => setSource(e.target.value)}
+            maxLength={80}
+            placeholder={sourceType ? SOURCE_HINT[sourceType] : "Where it's from (optional)"}
+            aria-label="Source name"
+            className={field}
+          />
+          {sourceType === "video" || sourceType === "website" ? (
+            <input
+              value={sourceUrl}
+              onChange={(e) => setSourceUrl(e.target.value)}
+              type="text"
+              inputMode="url"
+              autoCapitalize="off"
+              autoCorrect="off"
+              maxLength={500}
+              placeholder={sourceType === "video" ? "Paste the video link" : "Paste the page link"}
+              aria-label="Source link"
+              className={field}
+            />
+          ) : null}
+        </div>
         <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={800} placeholder="Our notes (optional)" aria-label="Notes" className={`${field} h-auto py-2.5 leading-snug`} />
       </Card>
 

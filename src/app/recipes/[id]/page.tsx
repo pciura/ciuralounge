@@ -16,6 +16,7 @@ import { myRequest } from "@/server/requests";
 import { today } from "@/server/today";
 import { daysAgo } from "@/lib/when";
 import { RequestButton } from "./request-button";
+import type { SourceType } from "@/lib/source";
 import { LastCall } from "@/components/last-call";
 import { roundsTonight, ROUND_LIMIT } from "@/server/rounds";
 import { DrinkHero } from "./drink-hero";
@@ -107,6 +108,7 @@ export default async function RecipePage({ params, searchParams }: Props) {
             </span>
           </p>
         ) : null}
+        {r.source || r.sourceUrl ? <SourceLine type={r.sourceType} name={r.source} url={r.sourceUrl} /> : null}
         {r.tastes.length ? (
           <div className="flex gap-1.5 pt-1" aria-label="Tastes">
             {r.tastes.map((t) => (
@@ -249,5 +251,42 @@ function Touch({ icon, label, text }: { icon: IconName; label: string; text: str
       <span className="w-[62px] flex-none text-[12px] font-bold tracking-[0.1em] text-lounge-muted uppercase">{label}</span>
       <span className="min-w-0 flex-1 truncate text-[15px] text-lounge-text">{text}</span>
     </p>
+  );
+}
+
+const SOURCE_ICON: Record<SourceType, IconName> = { video: "play", book: "book", website: "globe", person: "person" };
+
+/** "Video by Anders Erickson", "From Death & Co": where the recipe came from, a link when there is one. */
+function SourceLine({ type, name, url }: { type: SourceType | null; name: string | null; url: string | null }) {
+  const host = url ? new URL(url).hostname.replace(/^www\./, "") : null;
+  const label =
+    type === "video"
+      ? name
+        ? `Video by ${name}`
+        : "Watch the video"
+      : type === "website"
+        ? (name ?? host ?? "")
+        : name
+          ? `From ${name}`
+          : (host ?? "");
+  const inner = (
+    <>
+      <span className="flex-none text-lounge-gold">
+        <Icon name={type ? SOURCE_ICON[type] : "book"} size={16} />
+      </span>
+      <span className="min-w-0 truncate">{label}</span>
+      {url ? (
+        <span className="flex-none text-lounge-gold">
+          <Icon name="next" size={14} />
+        </span>
+      ) : null}
+    </>
+  );
+  return url ? (
+    <a href={url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-[14px] font-semibold text-lounge-gold">
+      {inner}
+    </a>
+  ) : (
+    <p className="flex items-center gap-2 text-[14px] text-lounge-muted">{inner}</p>
   );
 }

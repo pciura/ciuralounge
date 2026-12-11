@@ -34,6 +34,9 @@ export default function NewRecipePage() {
           tastes: [],
           steps: [],
           about: null,
+          sourceType: null,
+          source: null,
+          sourceUrl: null,
           notes: null,
           lines: [],
         }}

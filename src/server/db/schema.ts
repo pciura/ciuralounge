@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { SOURCE_TYPES, type SourceType } from "../../lib/source";
 
 const createdAt = () =>
   text("created_at")
@@ -7,6 +8,8 @@ const createdAt = () =>
     .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`);
 
 /** The two people who use the app: Paul and Flendy. */
+export { SOURCE_TYPES, type SourceType };
+
 export const users = sqliteTable("users", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull().unique(),
@@ -86,6 +89,12 @@ export const recipes = sqliteTable("recipes", {
   notes: text("notes"),
   /** Short history for "About this drink". */
   about: text("about"),
+  /** Where the recipe came from: video, book, website or person (word of mouth). */
+  sourceType: text("source_type", { enum: SOURCE_TYPES }),
+  /** Its name: the channel, book, site or person. */
+  source: text("source"),
+  /** A link to the video or page (http/https only). */
+  sourceUrl: text("source_url"),
   family: text("family"),
   tags: text("tags"),
   /** Taste notes, comma-separated keys from src/lib/tastes.ts (e.g. "sour,fruity"). */

@@ -1,6 +1,6 @@
 import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { getDb, type Db } from "./db";
-import { glasses, ICE, INGREDIENT_CATEGORIES, ingredients, METHODS, recipeIngredients, recipes, RIMS, UNITS } from "./db/schema";
+import { glasses, ICE, INGREDIENT_CATEGORIES, ingredients, METHODS, recipeIngredients, recipes, RIMS, SOURCE_TYPES, UNITS, type SourceType } from "./db/schema";
 import { drinkStrength, isMocktail, type Method, type Strength, type Unit } from "@/lib/drink";
 import { parseTastes, type TasteKey } from "@/lib/tastes";
 import { titleCase } from "@/lib/title-case";
@@ -54,6 +54,9 @@ export type Recipe = {
   steps: string[];
   notes: string | null;
   about: string | null;
+  sourceType: SourceType | null;
+  source: string | null;
+  sourceUrl: string | null;
   family: string | null;
   tags: string | null;
   tastes: TasteKey[];
@@ -158,6 +161,9 @@ export function getRecipe(id: number, d?: Db): Recipe | null {
     steps: (r.instructions ?? "").split("\n").filter((s) => s.trim()),
     notes: r.notes,
     about: r.about,
+    sourceType: r.sourceType,
+    source: r.source,
+    sourceUrl: r.sourceUrl,
     family: r.family,
     tags: r.tags,
     tastes: parseTastes(r.tastes),
@@ -223,8 +229,27 @@ export type RecipeInput = {
   tastes: TasteKey[];
   steps: string[];
   about: string | null;
+  sourceType: SourceType | null;
+  source: string | null;
+  sourceUrl: string | null;
   notes: string | null;
 };
+
+/** A pasted link: http(s) only, else nothing. "youtu.be/x" gets https:// added. */
+export function cleanUrl(v: unknown): string | null {
+  if (typeof v !== "string" || !v.trim()) return null;
+  let raw = v.trim();
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(raw)) raw = `https://${raw}`;
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    if (!u.hostname.includes(".")) return null;
+    const out = u.toString();
+    return out.length <= 500 ? out : null;
+  } catch {
+    return null;
+  }
+}
 
 const text = (v: unknown, max: number): string | null => {
   if (typeof v !== "string") return null;
@@ -285,6 +310,9 @@ export function cleanRecipe(raw: unknown): { ok: true; recipe: RecipeInput; line
         .filter((st): st is string => Boolean(st))
         .slice(0, 12),
       about: typeof r.about === "string" && r.about.trim() ? r.about.trim().slice(0, 800) : null,
+      sourceType: (SOURCE_TYPES as readonly string[]).includes(r.sourceType as string) ? (r.sourceType as SourceType) : null,
+      source: text(r.source, 80),
+      sourceUrl: cleanUrl(r.sourceUrl),
       notes: typeof r.notes === "string" && r.notes.trim() ? r.notes.trim().slice(0, 800) : null,
     },
   };
@@ -323,6 +351,9 @@ export function saveRecipe(
     tastes: recipe.tastes.length ? recipe.tastes.join(",") : null,
     instructions: recipe.steps.join("\n"),
     about: recipe.about,
+    sourceType: recipe.sourceType,
+    source: recipe.source,
+    sourceUrl: recipe.sourceUrl,
     notes: recipe.notes,
   };
   const savedId = conn.transaction((tx) => {
@@ -388,6 +419,9 @@ export function recipeForEdit(id: number, d?: Db) {
     tastes: r.tastes,
     steps: r.steps,
     about: r.about,
+    sourceType: r.sourceType,
+    source: r.source,
+    sourceUrl: r.sourceUrl,
     notes: r.notes,
     lines: r.lines.map((l) => ({ name: l.name, amount: l.amount, unit: l.unit, optional: l.optional, note: l.note })),
   };
