@@ -194,3 +194,20 @@ function VULGAR_VALUE(f: string): number {
   const last = f.slice(-1);
   return last in VULGAR ? Number(f.slice(0, -1) || 0) + VULGAR[last]! : Number(f);
 }
+
+/**
+ * Whether Make It should suggest a few drops of saline: sours, citrus-forward and tiki drinks,
+ * unless the glass already has a salt rim or the recipe already uses saline.
+ */
+export function salineHelps(r: {
+  rim: string;
+  rimNote: string | null;
+  family: string | null;
+  tastes: readonly string[];
+  lines: readonly { name: string }[];
+}): boolean {
+  if (r.rim === "salt" || /salt|taj[ií]n/i.test(r.rimNote ?? "")) return false;
+  if (r.lines.some((l) => /saline|salt/i.test(l.name))) return false;
+  const citrus = r.lines.some((l) => /\b(lime|lemon|grapefruit|yuzu)\b.*\bjuice\b|super juice/i.test(l.name));
+  return citrus || r.tastes.includes("sour") || /\b(sour|tiki)\b/i.test(r.family ?? "");
+}

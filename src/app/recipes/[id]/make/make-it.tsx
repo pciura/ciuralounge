@@ -47,6 +47,7 @@ export function MakeIt({
   steps,
   whoFor,
   finish,
+  tip,
 }: {
   /** The recipe card to go back to (with its swaps). */
   back: string;
@@ -61,6 +62,8 @@ export function MakeIt({
   whoFor?: React.ReactNode;
   /** In place of Rate It: "Serve It" when the drink is someone's request. */
   finish?: React.ReactNode;
+  /** A one-line bartender's tip, e.g. the saline hint. */
+  tip?: string | null;
 }) {
   const [servings, setServings] = useState(initialServings);
   const [units, setUnits] = useUnits();
@@ -135,6 +138,15 @@ export function MakeIt({
               </p>
             ))}
         </section>
+
+        {tip ? (
+          <p className="flex h-9 flex-none items-center gap-2 rounded-full border border-lounge-line px-3.5 text-[13px] text-lounge-muted">
+            <span className="flex-none text-lounge-gold">
+              <Icon name="sparkle" size={16} />
+            </span>
+            <span className="min-w-0 flex-1 truncate">{tip}</span>
+          </p>
+        ) : null}
 
         <ul className="flex min-h-0 flex-1 flex-col gap-2" aria-label="Pour">
           {lines.map((l) => {

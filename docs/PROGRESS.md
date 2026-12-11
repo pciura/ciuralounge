@@ -118,6 +118,9 @@
 - Text is editable in the app (Edit Story); stored in settings `story_body`, `story_about`, `story_fact`, `story_ps`, defaults in `src/server/story.ts`. Links are written `[words](http://address)` (only http/https become links); "DJ by night" links to http://djpaul.local.
 - Paul's 3 video links moved from recipe notes into Where It's From (Video) on the server.
 
+## Done (saline tip, Paul 2026-12-11)
+- Make It shows "Tip: a few drops of saline would help here." on citrus, sour and tiki drinks (`salineHelps` in `src/lib/drink.ts`), not when the rim is salt or the recipe already uses saline. Computed, so new recipes get it automatically.
+
 ## Next
 - Taste dots (Paul 2026-12-10): sweet/sour/bitter/... colored dots on lists and chips on the card, filters; mockup first.
 - Step 8: Paul's favorite recipes.
