@@ -1,14 +1,18 @@
+import Link from "next/link";
 import { APP_NAME } from "@/lib/brand";
+
+/** Tapping the logo or wordmark opens Our Story. */
+export const STORY_HREF = "/bar?view=story";
 
 /** Top of every screen: the lounge wordmark (the logo image replaces it once uploaded). */
 export function Wordmark() {
   return (
-    <div className="flex h-[52px] items-center" aria-label={APP_NAME}>
+    <Link href={STORY_HREF} className="flex h-[52px] items-center self-start" aria-label={`${APP_NAME}: Our Story`}>
       <span aria-hidden="true" className="flex flex-col font-display leading-tight text-lounge-gold">
         <span className="text-[11px] tracking-[0.24em]">THE CIURA&apos;S</span>
         <span className="text-[15px] font-semibold tracking-[0.12em]">COCKTAIL LOUNGE</span>
       </span>
-    </div>
+    </Link>
   );
 }
 
@@ -43,15 +47,10 @@ export function PageTitle({
 /** Our logo, cut out from the framed canvas (assets/brand). Used as the home screen masthead. */
 export function Logo() {
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- a fixed, pre-optimized asset
-    <img
-      src="/brand/logo.webp"
-      alt={APP_NAME}
-      width={600}
-      height={570}
-      fetchPriority="high"
-      className="mx-auto block h-auto w-[220px]"
-    />
+    <Link href={STORY_HREF} aria-label={`${APP_NAME}: Our Story`} className="mx-auto block w-[220px]">
+      {/* eslint-disable-next-line @next/next/no-img-element -- a fixed, pre-optimized asset */}
+      <img src="/brand/logo.webp" alt={APP_NAME} width={600} height={570} fetchPriority="high" className="block h-auto w-[220px]" />
+    </Link>
   );
 }
 
