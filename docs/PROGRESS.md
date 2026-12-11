@@ -113,6 +113,11 @@
 ## Done (recipe source, Paul 2026-12-11)
 - Recipes have "Where It's From": type Video / Book / Website / Person (`source_type`), a name (`source`), and for Video/Website a pasted link (`source_url`, http/https only; "youtu.be/x" gets https://). Migration 0012. Edit form: in the About This Drink card. Recipe card: a line under the strength ("Video by Anders Erickson", tappable when there's a link).
 
+## Done (Our Story, Paul 2026-12-11)
+- Our Bar has a third tab, Story (`/bar?view=story`): swipeable photos at the top (`story_photos` table, stage progress/finished, photo kind "s", max 24, add several at once), then the story, a line about Paul, the fun fact and a P.S.
+- Text is editable in the app (Edit Story); stored in settings `story_body`, `story_about`, `story_fact`, `story_ps`, defaults in `src/server/story.ts`. Links are written `[words](http://address)` (only http/https become links); "DJ by night" links to http://djpaul.local.
+- Paul's 3 video links moved from recipe notes into Where It's From (Video) on the server.
+
 ## Next
 - Taste dots (Paul 2026-12-10): sweet/sour/bitter/... colored dots on lists and chips on the card, filters; mockup first.
 - Step 8: Paul's favorite recipes.

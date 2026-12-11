@@ -26,6 +26,7 @@ export function exportAll(d?: Db) {
     ratings: db.select().from(t.ratings).all(),
     houseRecipes: db.select().from(t.preps).all(),
     houseRecipeItems: db.select().from(t.prepItems).all(),
+    storyPhotos: db.select().from(t.storyPhotos).all(),
     settings: db.select().from(t.settings).all().filter((s) => s.key !== "calendar_token"),
   };
 }

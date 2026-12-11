@@ -277,3 +277,12 @@ export const rounds = sqliteTable("rounds", {
   drinker: text("drinker"),
   createdAt: createdAt(),
 });
+
+/** Photos for "Our Story" on the Our Bar page: the bar being built, and the finished bar. */
+export const STORY_STAGES = ["progress", "finished"] as const;
+export const storyPhotos = sqliteTable("story_photos", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  photo: text("photo").notNull(),
+  stage: text("stage", { enum: STORY_STAGES }).notNull().default("finished"),
+  createdAt: createdAt(),
+});

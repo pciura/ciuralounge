@@ -25,6 +25,7 @@ describe("database", () => {
       "recipes",
       "rounds",
       "settings",
+      "story_photos",
       "substitutes",
       "tastings",
       "users",

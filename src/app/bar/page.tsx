@@ -5,16 +5,20 @@ import { PageTitle, Wordmark } from "@/components/page-header";
 import { Segmented } from "@/components/segmented";
 import { listBar, listGlasses } from "@/server/bar";
 import { labelReadingEnabled } from "@/server/label";
+import { getStory, listStoryPhotos, STORY_MAX } from "@/server/story";
 import { AddBottle } from "./add-bottle";
 import { AddByPhoto } from "./add-by-photo";
 import { Bottles } from "./bottles";
 import { Glassware } from "./glassware";
+import { OurStory } from "./story";
 
 export const metadata: Metadata = { title: "Our bar · The Ciura's Cocktail Lounge" };
 export const dynamic = "force-dynamic";
 
 export default async function BarPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
-  const showGlasses = (await searchParams).view === "glasses";
+  const view = (await searchParams).view;
+  const showGlasses = view === "glasses";
+  const showStory = view === "story";
   const groups = listBar();
   const glasses = listGlasses();
   const bottles = groups.flatMap((g) => g.items);
@@ -30,11 +34,14 @@ export default async function BarPage({ searchParams }: { searchParams: Promise<
       <Segmented
         label="Bar sections"
         items={[
-          { href: "/bar", text: "Bottles", count: `${inStock}/${bottles.length}`, active: !showGlasses },
+          { href: "/bar", text: "Bottles", count: `${inStock}/${bottles.length}`, active: !showGlasses && !showStory },
           { href: "/bar?view=glasses", text: "Glassware", count: `${owned}/${glasses.length}`, active: showGlasses },
+          { href: "/bar?view=story", text: "Story", active: showStory },
         ]}
       />
-      {showGlasses ? (
+      {showStory ? (
+        <OurStory story={getStory()} photos={listStoryPhotos()} max={STORY_MAX} />
+      ) : showGlasses ? (
         <>
           <p className="text-[15px] leading-relaxed text-balance text-lounge-muted">
             Tap the glasses you own. Recipes will tell you if one is missing.

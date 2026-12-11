@@ -88,3 +88,11 @@ export async function saveBottleFromPhoto(fields: Record<string, string>, photo:
 }
 
 export const photoSrc = (key: string, size: "full" | "sq" | "th") => `/photos/${key}-${size}.webp`;
+
+/** Adds one photo to "Our Story": building the bar (progress) or the finished bar. */
+export async function uploadStoryPhoto(photo: Blob, stage: "progress" | "finished"): Promise<void> {
+  const form = new FormData();
+  form.set("stage", stage);
+  form.set("photo", photo, "photo.jpg");
+  await post("/api/story/photo", form);
+}

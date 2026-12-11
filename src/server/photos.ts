@@ -13,12 +13,12 @@ import { dataDir } from "./db";
  */
 export const PHOTO_SIZES = ["full", "sq", "th"] as const;
 export type PhotoSize = (typeof PHOTO_SIZES)[number];
-export type PhotoKind = "b" | "g" | "d"; // bottle, glass, drink
+export type PhotoKind = "b" | "g" | "d" | "s"; // bottle, glass, drink, story
 
 export const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
 
-const KEY = /^[bgd]\d{1,9}-[a-z0-9]{6,20}$/;
-const FILE = /^([bgd]\d{1,9}-[a-z0-9]{6,20})-(full|sq|th)\.webp$/;
+const KEY = /^[bgds]\d{1,9}-[a-z0-9]{6,20}$/;
+const FILE = /^([bgds]\d{1,9}-[a-z0-9]{6,20})-(full|sq|th)\.webp$/;
 
 export const photosDir = () => path.join(dataDir(), "photos");
 export const isPhotoKey = (key: string) => KEY.test(key);
