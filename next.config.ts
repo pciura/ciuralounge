@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   // Self-contained server bundle for the Docker image.
   output: "standalone",
   poweredByHeader: false,
+  // Stamped into both the server and the phone's copy of the app, so an open app can tell it's out of date.
+  env: { BUILD_STAMP: Date.now().toString(36) },
   agentRules: false,
   // better-sqlite3 is a native module: load it from node_modules at runtime.
   serverExternalPackages: ["better-sqlite3"],
