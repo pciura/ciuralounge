@@ -94,6 +94,12 @@ export function answerRequest(id: number, personId: number, status: "made" | "de
   return r.recipeId;
 }
 
+/** One request, if it's still open tonight and someone else asked (so I can make it). */
+export function openRequestFor(id: number, personId: number, d?: Db, now = new Date()) {
+  const r = db(d).select().from(drinkRequests).where(eq(drinkRequests.id, id)).get();
+  return r && r.status === "open" && r.requestedBy !== personId && r.barDay === barDay(now) ? r : null;
+}
+
 /** Open requests tonight from anyone but me: the banner on my Make Now. */
 export function requestsForMe(personId: number, d?: Db, now = new Date()): DrinkRequest[] {
   return tonight(and(ne(drinkRequests.requestedBy, personId), eq(drinkRequests.barDay, barDay(now)), eq(drinkRequests.status, "open")), d);

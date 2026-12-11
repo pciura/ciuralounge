@@ -46,6 +46,7 @@ export function MakeIt({
   lines,
   steps,
   whoFor,
+  finish,
 }: {
   /** The recipe card to go back to (with its swaps). */
   back: string;
@@ -58,6 +59,8 @@ export function MakeIt({
   steps: string[];
   /** "Who's It For?" (cocktails only). */
   whoFor?: React.ReactNode;
+  /** In place of Rate It: "Serve It" when the drink is someone's request. */
+  finish?: React.ReactNode;
 }) {
   const [servings, setServings] = useState(initialServings);
   const [units, setUnits] = useUnits();
@@ -216,12 +219,14 @@ export function MakeIt({
               </button>
             ))}
           </div>
-          <Link
-            href={rate}
-            className="flex h-12 w-[104px] flex-none items-center justify-center rounded-full bg-lounge-gold font-display text-[17px] font-semibold text-lounge-bg"
-          >
-            Rate It
-          </Link>
+          {finish ?? (
+            <Link
+              href={rate}
+              className="flex h-12 w-[104px] flex-none items-center justify-center rounded-full bg-lounge-gold font-display text-[17px] font-semibold text-lounge-bg"
+            >
+              Rate It
+            </Link>
+          )}
         </footer>
       </div>
     </div>

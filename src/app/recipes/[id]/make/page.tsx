@@ -7,7 +7,9 @@ import { parseSwapParam } from "@/server/makeable";
 import { MakeIt } from "./make-it";
 import { WhoFor, type WhoForState } from "./who-for";
 import { currentPerson } from "@/server/people";
-import { addRound, defaultDrinker, isDrinkerKey, tonightsTab } from "@/server/rounds";
+import { addRound, defaultDrinker, tonightsTab, userKey } from "@/server/rounds";
+import { openRequestFor } from "@/server/requests";
+import { ServeIt } from "./serve-it";
 
 export const dynamic = "force-dynamic";
 
@@ -29,16 +31,15 @@ export default async function MakePage({ params, searchParams }: Props) {
   const sp = await searchParams;
   const r = applySwaps(base, parseSwapParam(sp.swap));
   // House rules: each cocktail counts for whoever drinks it (picked on "Who's It For?").
-  // A drink made from someone's request was already counted for them.
   const me = await currentPerson();
   let whoFor: { initial: WhoForState; locked: boolean } | null = null;
-  if (me && !r.mocktail) {
-    if (sp.req && isDrinkerKey(sp.req)) {
-      whoFor = { initial: { roundId: null, selected: sp.req, tab: tonightsTab() }, locked: true };
-    } else {
-      const res = addRound(me.id, r.id, "make", defaultDrinker(me.id));
-      whoFor = { initial: { roundId: res?.id ?? null, selected: res?.drinker ?? null, tab: tonightsTab() }, locked: false };
-    }
+  // Made from someone's request: it's theirs, and it counts only when served.
+  const asked = me && sp.req && /^\d+$/.test(sp.req) ? openRequestFor(Number(sp.req), me.id) : null;
+  if (me && asked) {
+    if (!r.mocktail) whoFor = { initial: { roundId: null, selected: userKey(asked.requestedBy), tab: tonightsTab() }, locked: true };
+  } else if (me && !r.mocktail) {
+    const res = addRound(me.id, r.id, "make", defaultDrinker(me.id));
+    whoFor = { initial: { roundId: res?.id ?? null, selected: res?.drinker ?? null, tab: tonightsTab() }, locked: false };
   }
   const serves = Number(sp.serves);
   return (
@@ -62,6 +63,7 @@ export default async function MakePage({ params, searchParams }: Props) {
         note: [l.swappedFrom ? `for ${l.swappedFrom.name}` : null, l.note].filter(Boolean).join(" · ") || null,
       }))}
       steps={r.steps}
+      finish={asked ? <ServeIt requestId={asked.id} /> : null}
       whoFor={whoFor ? <WhoFor recipeId={r.id} initial={whoFor.initial} locked={whoFor.locked} /> : null}
     />
   );

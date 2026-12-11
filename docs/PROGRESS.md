@@ -106,6 +106,10 @@
 - Make It (cocktails) has a "Who's It For?" row: Paul, Flendy, Guest 1-5 with tonight's dots. Opening it counts the drink for the default (whoever this phone last poured for tonight; first of the night = the other one of us); tapping another circle moves it. Anyone at three is faded. From a request (?req=u<id>) it's locked to the asker.
 - Make Now shows "Tonight's Tab" (us two always, guests after their first drink).
 
+## Done (request stays open until served, Paul 2026-12-11)
+- The request banner's Make It now just opens Make It (?req=<request id>); the request stays open (banner stays) if you leave and come back. Make It shows "Serve It" instead of "Rate It": that marks the request made, counts it for the asker, and goes back to Make Now. The asker's note reads "Paul served your X. Cheers!"
+- Syrup bottle size stays 2½ cups (Paul checked: 4½ was a mistake).
+
 ## Next
 - Taste dots (Paul 2026-12-10): sweet/sour/bitter/... colored dots on lists and chips on the card, filters; mockup first.
 - Step 8: Paul's favorite recipes.

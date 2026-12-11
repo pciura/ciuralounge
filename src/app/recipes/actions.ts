@@ -6,8 +6,8 @@ import { redirect } from "next/navigation";
 import { deletePhoto } from "@/server/photos";
 import { markOut } from "@/server/bar";
 import { addSwap, removeSwap } from "@/server/makeable";
-import { answerRequest, requestDrink, requestsForMe, withdrawRequest } from "@/server/requests";
-import { currentPerson } from "@/server/people";
+import { answerRequest, openRequestFor, requestDrink, withdrawRequest } from "@/server/requests";
+import { currentPerson, listPeople } from "@/server/people";
 import { deleteTasting, logTasting, rateTasting } from "@/server/tastings";
 import { clearMade, markMade, setBottleMl } from "@/server/prep";
 import { cleanRecipe, deleteRecipe, saveRecipe, setFavorite } from "@/server/recipes";
@@ -142,14 +142,18 @@ export async function takeBackRequest() {
   revalidatePath("/", "layout");
 }
 
-/** From the banner: on it. Opens Make It for that drink (with swaps, if the bar needs them), for the one who asked. */
-export async function makeRequested(requestId: number, swap: string) {
+/** Make It's "Serve It" on a request: now it's made (and counts as one of the asker's three). */
+export async function serveRequest(requestId: number): Promise<{ error: string }> {
   const me = await currentPerson();
-  if (!me) throw new Error("Pick who you are first");
-  const asker = requestsForMe(me.id).find((r) => r.id === requestId)?.by.id;
-  const recipeId = answerRequest(ingredientId(requestId), me.id, "made");
+  if (!me) return { error: "Pick who you are first." };
+  const r = openRequestFor(ingredientId(requestId), me.id);
+  if (!r) return { error: "That request was already answered." };
+  if (!answerRequest(r.id, me.id, "made")) {
+    const name = listPeople().find((p) => p.id === r.requestedBy)?.name ?? "They";
+    return { error: `${name} has had three tonight. Water next.` };
+  }
   revalidatePath("/", "layout");
-  if (recipeId && asker) redirect(`/recipes/${recipeId}/make?req=u${asker}${/^[\d,-]+$/.test(swap) && swap ? `&swap=${swap}` : ""}`);
+  redirect("/");
 }
 
 /** Make It's "Who's It For?": counts the drink for that person (or moves it to them). */

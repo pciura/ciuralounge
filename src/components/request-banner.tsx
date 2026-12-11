@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { glassIcon, Icon } from "./icons";
-import { makeRequested, notTonight, takeBackRequest } from "@/app/recipes/actions";
+import { notTonight, takeBackRequest } from "@/app/recipes/actions";
 import { swapParam, type Availability } from "@/server/makeable";
 import type { DrinkRequest } from "@/server/requests";
 
@@ -12,7 +12,7 @@ function barNote(a: Availability | null): string {
   return `Needs ${a.missing.map((m) => m.name).slice(0, 2).join(" + ")}${a.missing.length > 2 ? " + more" : ""}`;
 }
 
-/** The other person asked for a drink: top of Make Now, with Make It right there. */
+/** The other person asked for a drink: top of Make Now, with Make It right there. It stays until it's served. */
 export function RequestBanner({
   request: r,
   availability: a,
@@ -49,11 +49,12 @@ export function RequestBanner({
             Three Tonight
           </span>
         ) : (
-          <form action={makeRequested.bind(null, r.id, swap)}>
-            <button type="submit" className="h-11 w-full rounded-full bg-lounge-gold text-[15px] font-bold text-lounge-bg">
-              Make It
-            </button>
-          </form>
+          <Link
+            href={`/recipes/${r.recipeId}/make?req=${r.id}${swap ? `&swap=${swap}` : ""}`}
+            className="flex h-11 w-full items-center justify-center rounded-full bg-lounge-gold text-[15px] font-bold text-lounge-bg"
+          >
+            Make It
+          </Link>
         )}
         <form action={notTonight.bind(null, r.id)}>
           <button type="submit" className="h-11 w-full rounded-full border border-lounge-line text-[15px] font-bold text-lounge-muted">
@@ -71,7 +72,7 @@ export function MyRequestNote({ request: r }: { request: DrinkRequest }) {
     r.status === "open"
       ? `You asked for the ${r.recipeName}`
       : r.status === "made"
-        ? `${r.answeredBy ?? "Someone"} is making your ${r.recipeName}`
+        ? `${r.answeredBy ?? "Someone"} served your ${r.recipeName}. Cheers!`
         : `${r.answeredBy ?? "They"} said not tonight for the ${r.recipeName}`;
   return (
     <div className="flex min-h-12 items-center gap-3 rounded-[14px] border border-lounge-line bg-lounge-surface py-1.5 pr-1.5 pl-3.5">

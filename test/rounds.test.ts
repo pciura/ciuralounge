@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { openDb, type Db } from "@/server/db";
 import { listRecipes } from "@/server/recipes";
-import { answerRequest, requestDrink, requestsForMe } from "@/server/requests";
+import { answerRequest, openRequestFor, requestDrink, requestsForMe } from "@/server/requests";
 import { addRound as add, atLimit, defaultDrinker, drinksTonight, mayHave, roundsTonight, setDrinker, tonightsTab } from "@/server/rounds";
 
 let db: Db;
@@ -80,5 +80,16 @@ describe("three drinks a guest", () => {
     const tab = tonightsTab(db, t(133));
     expect(tab.map((p) => p.key)).toEqual(["u1", "u2", "g1", "g2", "g3", "g4", "g5"]);
     expect(tab.find((p) => p.key === "g1")).toMatchObject({ name: "Guest 1", count: 3, full: true });
+  });
+
+  it("a request stays open (and uncounted) until it's served", () => {
+    requestDrink(id("Paloma"), FLENDY, db, t(0));
+    const r = requestsForMe(PAUL, db, t(1))[0]!;
+    expect(openRequestFor(r.id, PAUL, db, t(30))).toMatchObject({ id: r.id, requestedBy: FLENDY });
+    expect(openRequestFor(r.id, FLENDY, db, t(30))).toBeNull(); // not hers to make
+    expect(roundsTonight(FLENDY, db, t(30))).toHaveLength(0);
+    answerRequest(r.id, PAUL, "made", db, t(31));
+    expect(openRequestFor(r.id, PAUL, db, t(32))).toBeNull();
+    expect(roundsTonight(FLENDY, db, t(32))).toHaveLength(1);
   });
 });
