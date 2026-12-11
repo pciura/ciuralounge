@@ -1,3 +1,4 @@
+import type { SourceType } from "../../lib/source";
 import type { ICE, INGREDIENT_CATEGORIES, METHODS, RIMS, UNITS } from "./schema";
 
 type Unit = (typeof UNITS)[number];
@@ -9,8 +10,10 @@ export type StarterItem = {
   unit: Unit;
   optional?: boolean;
   note?: string;
-  /** Bar category for an ingredient we have to create (default "other"). Always added with 0% ABV. */
+  /** Bar category for an ingredient we have to create (default "other"). */
   category?: (typeof INGREDIENT_CATEGORIES)[number];
+  /** ABV for an ingredient we have to create (default 0). */
+  abv?: number;
 };
 
 export type StarterRecipe = {
@@ -29,6 +32,10 @@ export type StarterRecipe = {
   about: string;
   steps: string[];
   items: StarterItem[];
+  notes?: string;
+  sourceType?: SourceType;
+  source?: string;
+  sourceUrl?: string;
 };
 
 /** The 15 starter classics from the v1 plan. Amounts in oz unless the unit says otherwise. */

@@ -125,6 +125,11 @@
 - Every recipe whose garnish we recognise gets a looping how-to-cut drawing in three steps: on the recipe card (How to Garnish) and from Make It (Show Me on the Garnish line, opens a sheet).
 - `src/lib/garnish.ts` maps garnish text to guides (twist, wheel, wedge, slice, dried wheel, cherry, mint, coffee beans, pineapple, strawberry, bitters, grated spice, lime shell; fruit colour from the text). Several garnishes get chips. Drawings in `src/components/garnish-art.ts`, moves are `gg-*` keyframes in globals.css. Computed, so new recipes get them automatically.
 
+## Done (11 video recipes, Paul 2026-12-11, "Add all 11")
+- Anders Erickson: Right Hand, Caipirinha, Queen's Park Swizzle, Oaxaca Old Fashioned, El Presidente, Zombie. Steve the Bartender: Enzoni, Sidecar, Spiced Rum Flip, Jungle Bird, Penicillin. Each with video source, notes and tips, history, garnish, glass, ice, rim.
+- `src/server/db/video-recipes.ts`, added once on start to an existing bar (`video_recipes_seeded`); a brand-new install skips them. Also two house syrups (Cinnamon, Honey-Ginger) and 15 swaps for the new ingredients. New spirits get real ABVs.
+- Garnish pick guide now also covers grapes, cranberries, berries and olives.
+
 ## Next
 - Taste dots (Paul 2026-12-10): sweet/sour/bitter/... colored dots on lists and chips on the card, filters; mockup first.
 - Step 8: Paul's favorite recipes.

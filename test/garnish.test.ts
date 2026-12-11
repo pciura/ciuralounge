@@ -37,3 +37,12 @@ describe("garnish guides", () => {
       }
   });
 });
+
+describe("garnish guides for picks", () => {
+  it("covers grapes and cranberries with the pick guide", () => {
+    const g = garnishGuides("Green grapes on a pick");
+    expect(g.map((x) => x.kind)).toEqual(["cherry"]);
+    expect(g[0]!.steps[0]).toContain("grapes");
+    expect(garnishGuides("Lemon twist or a few cranberries").map((x) => x.kind)).toEqual(["twist", "cherry"]);
+  });
+});

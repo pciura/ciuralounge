@@ -3,9 +3,10 @@ import type { Db } from "./index";
 import { glasses, ingredients, prepItems, preps, recipeIngredients, recipes, settings, substitutes, users } from "./schema";
 import { STARTER_MOCKTAILS } from "./mocktail-data";
 import { titleCase } from "@/lib/title-case";
-import { STARTER_PREPS } from "./prep-data";
+import { STARTER_PREPS, type StarterPrep } from "./prep-data";
 import { STARTER_RECIPES, type StarterRecipe } from "./recipe-data";
 import { STARTER_SWAPS } from "./swap-data";
+import { VIDEO_PREPS, VIDEO_RECIPES, VIDEO_SWAPS } from "./video-recipes";
 import { STARTER_GLASSES, STARTER_INGREDIENTS } from "./seed-data";
 
 /**
@@ -16,6 +17,7 @@ export function seedIfEmpty(db: Db): void {
   const count = (t: typeof ingredients | typeof glasses | typeof preps | typeof recipes | typeof substitutes | typeof users) =>
     db.select({ n: sql<number>`count(*)` }).from(t).get()?.n ?? 0;
   db.transaction((tx) => {
+    const fresh = count(recipes) === 0;
     if (count(ingredients) === 0) tx.insert(ingredients).values(STARTER_INGREDIENTS).run();
     if (count(glasses) === 0) tx.insert(glasses).values(STARTER_GLASSES).run();
     if (count(preps) === 0) seedPreps(tx as unknown as Db);
@@ -23,6 +25,9 @@ export function seedIfEmpty(db: Db): void {
     seedMocktailsOnce(tx as unknown as Db);
     titleCaseNamesOnce(tx as unknown as Db);
     if (count(substitutes) === 0) seedSwaps(tx as unknown as Db);
+    // Later additions for our own bar; a brand-new install starts with just the starters.
+    if (fresh) markDone(tx as unknown as Db, "video_recipes_seeded");
+    else seedVideoRecipesOnce(tx as unknown as Db);
     if (count(users) === 0)
       tx.insert(users)
         .values([
@@ -31,6 +36,10 @@ export function seedIfEmpty(db: Db): void {
         ])
         .run();
   });
+}
+
+function markDone(db: Db, key: string): void {
+  db.insert(settings).values({ key, value: "skipped: new install" }).onConflictDoNothing().run();
 }
 
 function ingredientIds(db: Db): Map<string, number> {
@@ -93,6 +102,10 @@ function seedRecipes(db: Db, list: StarterRecipe[]): void {
         garnish: r.garnish,
         instructions: r.steps.join("\n"),
         about: r.about,
+        notes: r.notes ?? null,
+        sourceType: r.sourceType ?? null,
+        source: r.source ?? null,
+        sourceUrl: r.sourceUrl ?? null,
         family: r.family,
         tags: r.tags,
         tastes: r.tastes,
@@ -106,7 +119,7 @@ function seedRecipes(db: Db, list: StarterRecipe[]): void {
           if (ingredientId === undefined) {
             ingredientId = db
               .insert(ingredients)
-              .values({ name: it.name, category: it.category ?? "other", abv: 0 })
+              .values({ name: it.name, category: it.category ?? "other", abv: it.abv ?? 0 })
               .returning({ id: ingredients.id })
               .get().id;
             existing.set(it.name.toLowerCase(), ingredientId);
@@ -126,6 +139,29 @@ function seedRecipes(db: Db, list: StarterRecipe[]): void {
   }
 }
 
+/**
+ * Paul's picks from Anders Erickson and Steve the Bartender (2026-12-11): 11 recipes, two house
+ * syrups and swaps for the new ingredients. Added once; anything already there (by name) is skipped.
+ */
+function seedVideoRecipesOnce(db: Db): void {
+  if (db.select().from(settings).where(sql`${settings.key} = 'video_recipes_seeded'`).get()) return;
+  const have = new Set(db.select({ name: recipes.name }).from(recipes).all().map((r) => r.name.toLowerCase()));
+  const slugs = new Set(db.select({ slug: preps.slug }).from(preps).all().map((p) => p.slug));
+  const prepCount = db.select({ n: sql<number>`count(*)` }).from(preps).get()?.n ?? 0;
+  seedPreps(db, VIDEO_PREPS.filter((p) => !slugs.has(p.slug)), prepCount);
+  seedRecipes(db, VIDEO_RECIPES.filter((r) => !have.has(r.name.toLowerCase())));
+  const ids = ingredientIds(db);
+  const pairs = new Set(db.select().from(substitutes).all().map((s) => `${s.ingredientId}>${s.substituteId}`));
+  for (const [from, to, note] of VIDEO_SWAPS) {
+    const a = ids.get(from.toLowerCase());
+    const b = ids.get(to.toLowerCase());
+    if (!a || !b || pairs.has(`${a}>${b}`)) continue;
+    db.insert(substitutes).values({ ingredientId: a, substituteId: b, note }).run();
+    pairs.add(`${a}>${b}`);
+  }
+  db.insert(settings).values({ key: "video_recipes_seeded", value: new Date().toISOString() }).run();
+}
+
 /** Built-in swap pairs, matched by name. */
 function seedSwaps(db: Db): void {
   const ids = ingredientIds(db);
@@ -137,9 +173,9 @@ function seedSwaps(db: Db): void {
   if (rows.length) db.insert(substitutes).values(rows).run();
 }
 
-function seedPreps(db: Db): void {
+function seedPreps(db: Db, list: StarterPrep[] = STARTER_PREPS, firstSort = 0): void {
   const existing = ingredientIds(db);
-  STARTER_PREPS.forEach((p, i) => {
+  list.forEach((p, i) => {
     let ingredientId = existing.get(p.makes.name.toLowerCase());
     if (ingredientId === undefined) {
       ingredientId = db
@@ -163,7 +199,7 @@ function seedPreps(db: Db): void {
         source: p.source ?? null,
         sourceUrl: p.sourceUrl ?? null,
         fillsBottle: p.fillsBottle ?? true,
-        sortOrder: i,
+        sortOrder: firstSort + i,
       })
       .returning({ id: preps.id })
       .get().id;

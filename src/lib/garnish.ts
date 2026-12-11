@@ -37,7 +37,7 @@ function kindOf(t: string): { kind: GarnishKind; fruit: Fruit } | null {
   if (/wheel/.test(t)) return { kind: "wheel", fruit: fruitOf(t, "lime") };
   if (/wedge/.test(t)) return { kind: "wedge", fruit: fruitOf(t, "lime") };
   if (/slice|half[- ]?moon/.test(t)) return { kind: "slice", fruit: fruitOf(t, "orange") };
-  if (/cherr/.test(t)) return { kind: "cherry", fruit: "orange" };
+  if (/cherr|grape|cranberr|berries|olive/.test(t)) return { kind: "cherry", fruit: "orange" };
   if (/mint|basil|sprig/.test(t)) return { kind: "mint", fruit: "lime" };
   if (/coffee bean/.test(t)) return { kind: "beans", fruit: "orange" };
   if (/strawberr/.test(t)) return { kind: "strawberry", fruit: "orange" };
@@ -78,12 +78,17 @@ function steps(kind: GarnishKind, fruit: Fruit, part: string): [string, string, 
         "Lay it flat on the drink, right in the middle.",
         "Serve straight away, so it stays crisp and floats.",
       ];
-    case "cherry":
+    case "cherry": {
+      const many = /grape|cranberr|berries|olive/.test(part);
+      const what = /grape/.test(part) ? "grapes" : /cranberr/.test(part) ? "cranberries" : /olive/.test(part) ? "olives" : /berries/.test(part) ? "berries" : "cherry";
       return [
-        /brand|luxardo|amarena/.test(part) ? "Lift a cherry from the jar and let the syrup drip off." : "Pat a cherry dry so it doesn't bleed into the drink.",
-        "Skewer it on a cocktail pick, right through the middle.",
+        many ? `Rinse two or three ${what} and pat them dry.`
+        : /brand|luxardo|amarena/.test(part) ? "Lift a cherry from the jar and let the syrup drip off."
+        : "Pat a cherry dry so it doesn't bleed into the drink.",
+        many ? "Skewer them on a cocktail pick, one after another." : "Skewer it on a cocktail pick, right through the middle.",
         "Drop it in, or rest the pick across the rim.",
       ];
+    }
     case "mint":
       return [
         "Pick a full sprig from the top and pull off the lower leaves.",
