@@ -162,3 +162,6 @@
 - Bartender only (bartenderView; server actions check the role): "Arrange and Frame" under the carousel opens a sheet with up/down arrows and a Frame button per photo. Frame = PhotoCrop in the carousel's 16:9 shape (PhotoCrop now takes `aspect`), or "Show the Whole Photo" (contained, blurred fill behind, good for portrait shots).
 - The photo file is never changed: framing is stored as fractions and applied with CSS (StoryImage), so it can be redone any time; the full-screen viewer still shows the whole original.
 - Safety copy: /data/cocktails-before-story-arrange.db.
+
+## Swipe between photos (2026-12-11, Paul)
+- PhotoViewer takes onPrev/onNext: swipe left/right (pointer events, touch-pan-y, photo follows the finger), arrow keys; a tap still closes. Gallery shows "Name · 2 of 12" and wraps around; Our Story's viewer swipes too. Safety copy: /data/cocktails-before-gallery-swipe.db.

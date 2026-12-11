@@ -229,6 +229,8 @@ function StoryViewer({
       alt={LABEL[photo.stage]}
       caption={`${LABEL[photo.stage]} · ${at + 1} of ${list.length}`}
       onClose={onClose}
+      onPrev={list.length > 1 ? () => go(-1) : undefined}
+      onNext={list.length > 1 ? () => go(1) : undefined}
       actions={
         <>
           {list.length > 1 ? (

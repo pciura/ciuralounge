@@ -39,3 +39,13 @@ describe("adjusting again", () => {
     expect(back.oy).toBeCloseTo(-150, 0);
   });
 });
+
+describe("swiping in the full-screen photo", () => {
+  it("tells a swipe from a tap or a scroll", async () => {
+    const { swipeDirection } = await import("@/components/photo-viewer");
+    expect(swipeDirection(-120, 10)).toBe("next");
+    expect(swipeDirection(90, -20)).toBe("prev");
+    expect(swipeDirection(4, 2)).toBeNull();
+    expect(swipeDirection(60, 140)).toBeNull();
+  });
+});
