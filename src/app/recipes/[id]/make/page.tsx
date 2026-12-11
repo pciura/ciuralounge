@@ -4,6 +4,7 @@ import { glassIcon } from "@/components/icons";
 import { ICE_ICON, ICE_LABEL, rimText, salineHelps } from "@/lib/drink";
 import { applySwaps, getRecipe } from "@/server/recipes";
 import { parseSwapParam } from "@/server/makeable";
+import { garnishGuides } from "@/lib/garnish";
 import { MakeIt } from "./make-it";
 import { WhoFor, type WhoForState } from "./who-for";
 import { currentPerson } from "@/server/people";
@@ -63,6 +64,7 @@ export default async function MakePage({ params, searchParams }: Props) {
         note: [l.swappedFrom ? `for ${l.swappedFrom.name}` : null, l.note].filter(Boolean).join(" · ") || null,
       }))}
       steps={r.steps}
+      garnish={garnishGuides(r.garnish)}
       tip={salineHelps(r) ? "Tip: a few drops of saline would help here." : null}
       finish={asked ? <ServeIt requestId={asked.id} /> : null}
       whoFor={whoFor ? <WhoFor recipeId={r.id} initial={whoFor.initial} locked={whoFor.locked} /> : null}

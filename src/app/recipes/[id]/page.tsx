@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GarnishGuide } from "@/components/garnish-guide";
+import { garnishGuides } from "@/lib/garnish";
 import { notFound } from "next/navigation";
 import { glassIcon, Icon, type IconName } from "@/components/icons";
 import { Ornament, Wordmark } from "@/components/page-header";
@@ -70,6 +72,7 @@ export default async function RecipePage({ params, searchParams }: Props) {
     { icon: r.rim === "none" ? "norim" : "rim", label: "Rim", value: r.rim === "none" ? "None" : rimText(r.rim, null) },
   ];
 
+  const guides = garnishGuides(r.garnish);
   return (
     <div className="flex flex-col gap-5">
       <Wordmark />
@@ -181,6 +184,8 @@ export default async function RecipePage({ params, searchParams }: Props) {
           </section>
         ) : null}
       </RecipeMeasures>
+
+      {guides.length ? <GarnishGuide guides={guides} /> : null}
 
       <section aria-label="Method" className="flex flex-col gap-2.5">
         <h2 className="eyebrow">Method</h2>

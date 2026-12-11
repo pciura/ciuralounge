@@ -36,3 +36,32 @@ body {
   text-transform: uppercase;
   color: var(--color-lounge-gold);
 }
+
+/* Garnish guides: looping 12-second drawings in three steps (src/components/garnish-guide.tsx). */
+.gg-svg [style] { transform-box: fill-box; transform-origin: center; }
+.gg-ph1 { animation: gg-ph1 12s infinite; }
+.gg-ph2 { animation: gg-ph2 12s infinite; }
+.gg-ph3 { animation: gg-ph3 12s infinite; }
+.gg-dot1 { animation: gg-dot1 12s infinite; }
+.gg-dot2 { animation: gg-dot2 12s infinite; }
+.gg-dot3 { animation: gg-dot3 12s infinite; }
+@keyframes gg-ph1 { 0%, 30% { opacity: 1 } 33%, 97% { opacity: 0 } 100% { opacity: 1 } }
+@keyframes gg-ph2 { 0%, 31% { opacity: 0 } 34%, 63% { opacity: 1 } 66%, 100% { opacity: 0 } }
+@keyframes gg-ph3 { 0%, 64% { opacity: 0 } 67%, 97% { opacity: 1 } 100% { opacity: 0 } }
+@keyframes gg-dot1 { 0%, 30% { background: var(--color-lounge-gold) } 33%, 97% { background: var(--color-lounge-line) } 100% { background: var(--color-lounge-gold) } }
+@keyframes gg-dot2 { 0%, 31% { background: var(--color-lounge-line) } 34%, 63% { background: var(--color-lounge-gold) } 66%, 100% { background: var(--color-lounge-line) } }
+@keyframes gg-dot3 { 0%, 64% { background: var(--color-lounge-line) } 67%, 97% { background: var(--color-lounge-gold) } 100% { background: var(--color-lounge-line) } }
+/* Generic moves. Each runs in the first ~30% of its own 12 s loop; a delay of 0, 4 or 8 s puts it in step 1, 2 or 3. */
+@keyframes gg-chop { 0%, 3% { transform: translateY(-64px) } 8% { transform: translateY(0) } 13%, 100% { transform: translateY(-64px) } }
+@keyframes gg-move { 0%, 4% { transform: translate(var(--fx, 0), var(--fy, 0)) rotate(var(--fr, 0deg)) } 24%, 100% { transform: translate(var(--tx, 0), var(--ty, 0)) rotate(var(--tr, 0deg)) } }
+@keyframes gg-appear { 0%, 8% { opacity: 0 } 16%, 100% { opacity: 1 } }
+@keyframes gg-away { 0%, 8% { transform: translate(0, 0) rotate(0); opacity: 1 } 18%, 100% { transform: translate(var(--tx, 0), var(--ty, 26px)) rotate(var(--tr, 15deg)); opacity: 0 } }
+@keyframes gg-draw { 0%, 6% { stroke-dashoffset: var(--len, 40) } 22%, 100% { stroke-dashoffset: 0 } }
+@keyframes gg-grow { 0%, 4% { transform: scaleY(0.05) } 24%, 100% { transform: scaleY(1) } }
+@keyframes gg-squeeze { 0%, 6% { transform: scaleX(1) } 12%, 20% { transform: scaleX(0.72) } 26%, 100% { transform: scaleX(1) } }
+@keyframes gg-drip { 0%, 8% { transform: translate(0, 0); opacity: 0 } 10% { opacity: 1 } 24%, 100% { transform: translate(var(--tx, 0), var(--ty, 44px)); opacity: 0 } }
+@keyframes gg-fall { 0%, 6% { transform: translateY(-70px); opacity: 0 } 8% { opacity: 1 } 16%, 100% { transform: translateY(0); opacity: 1 } }
+@keyframes gg-flat { 0%, 6% { transform: translateY(-30px) scale(1, 1) } 20%, 100% { transform: translateY(0) scale(1, 0.32) } }
+@keyframes gg-sparkle { 0%, 8% { opacity: 0; transform: scale(0.4) } 16% { opacity: 1; transform: scale(1) } 28%, 100% { opacity: 0; transform: scale(1.2) } }
+@keyframes gg-clap { 0%, 6% { transform: translateX(var(--fx, -30px)) } 12% { transform: translateX(0) } 16% { transform: translateX(var(--fx, -30px)) } 20% { transform: translateX(0) } 26%, 100% { transform: translateX(var(--fx, -30px)) } }
+@keyframes gg-shake { 0%, 4% { transform: translate(-20px, 0) } 8% { transform: translate(20px, 4px) } 12% { transform: translate(-20px, 0) } 16% { transform: translate(20px, 4px) } 20% { transform: translate(-20px, 0) } 24%, 100% { transform: translate(0, 0) } }

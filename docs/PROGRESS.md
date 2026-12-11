@@ -121,6 +121,10 @@
 ## Done (saline tip, Paul 2026-12-11)
 - Make It shows "Tip: a few drops of saline would help here." on citrus, sour and tiki drinks (`salineHelps` in `src/lib/drink.ts`), not when the rim is salt or the recipe already uses saline. Computed, so new recipes get it automatically.
 
+## Done (garnish guides, Paul 2026-12-11, picked the "show the cut" style)
+- Every recipe whose garnish we recognise gets a looping how-to-cut drawing in three steps: on the recipe card (How to Garnish) and from Make It (Show Me on the Garnish line, opens a sheet).
+- `src/lib/garnish.ts` maps garnish text to guides (twist, wheel, wedge, slice, dried wheel, cherry, mint, coffee beans, pineapple, strawberry, bitters, grated spice, lime shell; fruit colour from the text). Several garnishes get chips. Drawings in `src/components/garnish-art.ts`, moves are `gg-*` keyframes in globals.css. Computed, so new recipes get them automatically.
+
 ## Next
 - Taste dots (Paul 2026-12-10): sweet/sour/bitter/... colored dots on lists and chips on the card, filters; mockup first.
 - Step 8: Paul's favorite recipes.

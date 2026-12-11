@@ -1,5 +1,8 @@
 "use client";
 
+import { Sheet } from "@/app/bar/add-by-photo";
+import { GarnishGuide } from "@/components/garnish-guide";
+import type { GarnishGuide as GarnishGuideData } from "@/lib/garnish";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Icon, type IconName } from "@/components/icons";
@@ -48,6 +51,7 @@ export function MakeIt({
   whoFor,
   finish,
   tip,
+  garnish = [],
 }: {
   /** The recipe card to go back to (with its swaps). */
   back: string;
@@ -64,11 +68,14 @@ export function MakeIt({
   finish?: React.ReactNode;
   /** A one-line bartender's tip, e.g. the saline hint. */
   tip?: string | null;
+  /** How-to-cut guides for the garnish, opened from the Garnish line. */
+  garnish?: GarnishGuideData[];
 }) {
   const [servings, setServings] = useState(initialServings);
   const [units, setUnits] = useUnits();
   const [poured, setPoured] = useState<Set<number>>(new Set());
   const [step, setStep] = useState(0);
+  const [showGarnish, setShowGarnish] = useState(false);
   useWakeLock();
 
   useEffect(() => {
@@ -135,6 +142,11 @@ export function MakeIt({
                 </span>
                 <span className="flex-none text-[10px] font-bold tracking-[0.1em] text-lounge-muted uppercase">{p.label}</span>
                 <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-lounge-text">{p.value}</span>
+                {garnish.length ? (
+                  <button type="button" onClick={() => setShowGarnish(true)} className="-mr-1.5 flex h-10 flex-none items-center px-1.5 text-[13px] font-bold text-lounge-gold">
+                    Show Me
+                  </button>
+                ) : null}
               </p>
             ))}
         </section>
@@ -241,6 +253,14 @@ export function MakeIt({
           )}
         </footer>
       </div>
+      {showGarnish ? (
+        <Sheet title={name} eyebrow="How to Garnish" onClose={() => setShowGarnish(false)}>
+          <GarnishGuide guides={garnish} framed={false} />
+          <button type="button" onClick={() => setShowGarnish(false)} className="h-12 flex-none rounded-full bg-lounge-gold text-[16px] font-bold text-lounge-bg">
+            Back to Mixing
+          </button>
+        </Sheet>
+      ) : null}
     </div>
   );
 }
