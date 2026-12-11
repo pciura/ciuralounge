@@ -15,6 +15,8 @@ import { LastCall } from "@/components/last-call";
 import { atLimit, roundsTonight, tonightsTab } from "@/server/rounds";
 import { TonightsTab } from "@/components/tonights-tab";
 import { Icon } from "@/components/icons";
+import { NowPlaying } from "@/components/mood";
+import { moodReady } from "@/server/mood";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +64,7 @@ export default async function MakeNowPage() {
         />
       ))}
       <PageTitle center eyebrow="Good evening. The bar is open." title="What Can We Make Tonight?" />
+      {moodReady().music ? <NowPlaying /> : null}
       {mine ? <MyRequestNote request={mine} /> : null}
       {!behindTheBar && me && atLimit(me.id) ? <LastCall count={myRounds} /> : null}
       {behindTheBar ? null : <TonightsTab tab={tonightsTab()} />}

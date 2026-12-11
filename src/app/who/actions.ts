@@ -66,3 +66,18 @@ export async function clearWebKey(): Promise<void> {
   removeWebKey();
   revalidatePath("/", "layout");
 }
+
+/** Sound and Lights: the Sonos and WLED addresses (bartender only). Saves, then checks each one answers. */
+export async function saveMood(input: {
+  sonos: string;
+  lights: { name: string; host: string }[];
+}): Promise<{ error: string } | { ok: true; check: { sonos: boolean | null; lights: (boolean | null)[] } }> {
+  const me = await currentPerson();
+  if (me?.role !== "bartender") return { error: "Only the bartender can change this." };
+  const { saveMoodSetup, checkSetup, resetMoodCaches } = await import("@/server/mood");
+  const res = saveMoodSetup(input);
+  if ("error" in res) return res;
+  resetMoodCaches();
+  revalidatePath("/", "layout");
+  return { ok: true, check: await checkSetup() };
+}

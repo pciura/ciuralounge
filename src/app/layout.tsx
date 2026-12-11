@@ -10,6 +10,8 @@ import { PageTitle, Wordmark } from "@/components/page-header";
 import { currentPerson, listPeople } from "@/server/people";
 import { Avatar, WhoPicker } from "./who/who-picker";
 import { TabBar } from "@/components/tab-bar";
+import { MoodButton } from "@/components/mood";
+import { moodReady } from "@/server/mood";
 import { Doorman } from "@/components/house-rules";
 import { APP_NAME, APP_SHORT_NAME, BRAND } from "@/lib/brand";
 import "./globals.css";
@@ -33,6 +35,7 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const me = await currentPerson();
+  const mood = me ? moodReady() : null;
   return (
     <html lang="en">
       <body className="min-h-dvh bg-lounge-bg font-sans text-lounge-text antialiased">
@@ -46,6 +49,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               >
                 <Avatar person={me} size={34} />
               </Link>
+              {mood && (mood.music || mood.lights) ? <MoodButton ready={mood} bartender={me.role === "bartender"} /> : null}
               {children}
               <Doorman name={me.name} />
             </>

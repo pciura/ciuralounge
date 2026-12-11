@@ -165,3 +165,13 @@
 
 ## Swipe between photos (2026-12-11, Paul)
 - PhotoViewer takes onPrev/onNext: swipe left/right (pointer events, touch-pan-y, photo follows the finger), arrow keys; a tap still closes. Gallery shows "Name · 2 of 12" and wraps around; Our Story's viewer swipes too. Safety copy: /data/cocktails-before-gallery-swipe.db.
+
+## Set the Mood: Sonos music + WLED lights (2026-12-11, Paul "Build it", mockups Music A/B/C)
+- src/server/mood.ts talks to the devices directly on the home network (linux01 is on the same network; the container reaches LAN addresses through Docker's normal outbound NAT). No new packages, no accounts, no cloud.
+  - Sonos: UPnP SOAP on port 1400 (AVTransport, RenderingControl, ContentDirectory). Favorites = "My Sonos" (Browse FV:2). Playlists/albums go through the queue (RemoveAll, AddURIToQueue, x-rincon-queue:RINCON_…#0, Play); radio plays direct. Album art paths on the speaker are fetched by /api/mood/art (only /getaa and /img paths on our Sonos).
+  - WLED: /json/state (on, bri, ps), /presets.json. A "look" is a preset name; every light that has a preset with that name switches to it.
+- Addresses: settings key "mood" ({sonos, lights:[{name,host}]}), default lights Bar, DJ Booth, DJ Sign, DJ Verticals with no address. Bartender-only "Sound and Lights" card on Who's Mixing: Save and Check (check/X per device). Only IPv4 or local names (+port) accepted.
+- UI (src/components/mood.tsx): music note next to the avatar (top-left on Make Now, where the logo is), only once something has an address. Opens the slide-in "Set the Mood" panel (Music / Lights tabs, swipe right or tap outside to close). Now-playing pill under the Make Now title while music plays or is paused. Both Paul and Flendy can use it (one Sonos room).
+- /api/mood GET ?part=music|favorites|lights, POST {do: play|pause|next|previous|volume|favorite|lights|light|brightness|look}. Needs a "who" cookie.
+- Tests: test/mood.test.ts against test/fake-mood.ts (a pretend Sonos + 4 WLED controllers; `node --experimental-strip-types test/fake-mood.ts` runs it for screenshots).
+- Paul to do: fill in the Sonos and the 4 WLED addresses; add Apple Music playlists to My Sonos in the Sonos app; save WLED presets (looks) with the same name on each controller. Fixed addresses (DHCP reservations) recommended.

@@ -71,3 +71,12 @@ body {
 @keyframes gg-sparkle { 0%, 8% { opacity: 0; transform: scale(0.4) } 16% { opacity: 1; transform: scale(1) } 28%, 100% { opacity: 0; transform: scale(1.2) } }
 @keyframes gg-clap { 0%, 6% { transform: translateX(var(--fx, -30px)) } 12% { transform: translateX(0) } 16% { transform: translateX(var(--fx, -30px)) } 20% { transform: translateX(0) } 26%, 100% { transform: translateX(var(--fx, -30px)) } }
 @keyframes gg-shake { 0%, 4% { transform: translate(-20px, 0) } 8% { transform: translate(20px, 4px) } 12% { transform: translate(-20px, 0) } 16% { transform: translate(20px, 4px) } 20% { transform: translate(-20px, 0) } 24%, 100% { transform: translate(0, 0) } }
+
+/* Set the Mood: little equalizer bars, and the gold volume / brightness sliders. */
+@keyframes mood-eq { 0%, 100% { transform: scaleY(0.35) } 50% { transform: scaleY(1) } }
+.mood-eq span { display: block; width: 3px; border-radius: 2px; background: var(--color-lounge-gold); transform-origin: bottom; animation: mood-eq 1.1s ease-in-out infinite; }
+.mood-range { appearance: none; -webkit-appearance: none; height: 28px; background: transparent; }
+.mood-range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--color-lounge-gold) var(--fill), var(--color-lounge-line) var(--fill)); }
+.mood-range::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--color-lounge-gold) var(--fill), var(--color-lounge-line) var(--fill)); }
+.mood-range::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -9px; border-radius: 50%; background: var(--color-lounge-text); box-shadow: 0 1px 4px rgb(0 0 0 / 0.5); border: none; }
+.mood-range::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--color-lounge-text); box-shadow: 0 1px 4px rgb(0 0 0 / 0.5); border: none; }
