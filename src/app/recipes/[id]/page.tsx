@@ -29,7 +29,7 @@ import { RecipeMeasures } from "./recipe-measures";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ swap?: string; surprise?: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ swap?: string; surprise?: string; made?: string }> };
 
 const load = async (params: Props["params"]) => {
   const id = Number((await params).id);
@@ -203,7 +203,7 @@ export default async function RecipePage({ params, searchParams }: Props) {
         </ol>
       </section>
 
-      <TastingLog recipeId={r.id} log={tastingLog(r.id)} avgs={averages().get(r.id) ?? []} me={(await currentPerson())?.id ?? null} />
+      <TastingLog recipeId={r.id} log={tastingLog(r.id)} avgs={averages().get(r.id) ?? []} me={(await currentPerson())?.id ?? null} fresh={Number(sp.made) || null} />
 
       {r.notes ? (
         <section aria-label="Notes" className="rounded-[14px] border border-lounge-line bg-lounge-surface p-4 text-[15px] leading-relaxed text-lounge-muted">

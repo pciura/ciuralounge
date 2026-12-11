@@ -24,6 +24,12 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Never scroll sideways: anything too wide is cut off instead of widening the page. */
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   -webkit-tap-highlight-color: transparent;
 }

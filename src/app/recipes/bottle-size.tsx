@@ -21,7 +21,7 @@ export function BottleSize({ ml }: { ml: number }) {
               await saveBottleSize(v);
             });
           }}
-          className="h-10 appearance-none rounded-full border border-lounge-gold bg-lounge-bg pr-9 pl-4 text-[15px] font-semibold text-lounge-gold focus:outline-none"
+          className="h-10 appearance-none rounded-full border border-lounge-gold bg-lounge-bg pr-9 pl-4 text-[16px] font-semibold text-lounge-gold focus:outline-none"
         >
           {BOTTLE_SIZES.some(([v]) => v === value) ? null : <option value={value}>{bottleLabel(value)}</option>}
           {BOTTLE_SIZES.map(([v, l]) => (

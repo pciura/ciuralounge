@@ -4,7 +4,8 @@ import { Sheet } from "@/app/bar/add-by-photo";
 import { GarnishGuide } from "@/components/garnish-guide";
 import type { GarnishGuide as GarnishGuideData } from "@/lib/garnish";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { markMadeForm } from "../../actions";
 import { Icon, type IconName } from "@/components/icons";
 import { formatMeasure, type Unit } from "@/lib/drink";
 import { SERVINGS, useUnits } from "@/lib/use-units";
@@ -41,8 +42,8 @@ function useWakeLock() {
 
 /** Full-screen mixing view: everything on one screen, tap each measure as you pour. */
 export function MakeIt({
+  recipeId,
   back,
-  rate,
   name,
   initialServings,
   prep,
@@ -53,10 +54,9 @@ export function MakeIt({
   tip,
   garnish = [],
 }: {
+  recipeId: number;
   /** The recipe card to go back to (with its swaps). */
   back: string;
-  /** "Done: rate it" goes here. */
-  rate: string;
   name: string;
   initialServings: number;
   prep: { icon: IconName; label: string; value: string }[];
@@ -64,7 +64,7 @@ export function MakeIt({
   steps: string[];
   /** "Who's It For?" (cocktails only). */
   whoFor?: React.ReactNode;
-  /** In place of Rate It: "Serve It" when the drink is someone's request. */
+  /** In place of Mark as Made: "Serve It" when the drink is someone's request. */
   finish?: React.ReactNode;
   /** A one-line bartender's tip, e.g. the saline hint. */
   tip?: string | null;
@@ -227,7 +227,7 @@ export function MakeIt({
         ) : null}
 
         <footer className="flex flex-none items-center gap-2">
-          <div className="grid min-w-0 flex-1 grid-cols-4 gap-1 rounded-full border border-lounge-line p-1" role="radiogroup" aria-label="How many drinks">
+          <div className="grid min-w-0 flex-1 grid-cols-4 gap-0.5 rounded-full border border-lounge-line p-1" role="radiogroup" aria-label="How many drinks">
             {SERVINGS.map((n) => (
               <button
                 key={n}
@@ -235,7 +235,7 @@ export function MakeIt({
                 role="radio"
                 aria-checked={servings === n}
                 onClick={() => setServings(n)}
-                className={`h-10 rounded-full text-[15px] font-semibold whitespace-nowrap ${
+                className={`h-10 min-w-0 rounded-full text-[15px] font-semibold whitespace-nowrap ${
                   servings === n ? "bg-lounge-gold text-lounge-bg" : "text-lounge-muted"
                 }`}
               >
@@ -243,14 +243,7 @@ export function MakeIt({
               </button>
             ))}
           </div>
-          {finish ?? (
-            <Link
-              href={rate}
-              className="flex h-12 w-[104px] flex-none items-center justify-center rounded-full bg-lounge-gold font-display text-[17px] font-semibold text-lounge-bg"
-            >
-              Rate It
-            </Link>
-          )}
+          {finish ?? <MarkMade recipeId={recipeId} />}
         </footer>
       </div>
       {showGarnish ? (
@@ -261,6 +254,35 @@ export function MakeIt({
           </button>
         </Sheet>
       ) : null}
+    </div>
+  );
+}
+
+/** "Mark as Made": logs it (Last Made, tasting log) and closes to the recipe, where stars are optional. */
+function MarkMade({ recipeId }: { recipeId: number }) {
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <div className="relative w-[172px] flex-none">
+      {error ? (
+        <p role="alert" className="absolute right-0 bottom-[calc(100%+8px)] w-[240px] rounded-[10px] border border-lounge-line bg-lounge-surface px-3 py-2 text-[13px] text-lounge-amber">
+          {error}
+        </p>
+      ) : null}
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() =>
+          start(async () => {
+            const res = await markMadeForm(recipeId, new Date().toLocaleDateString("en-CA"));
+            if (res?.error) setError(res.error);
+          })
+        }
+        className="flex h-12 w-full items-center justify-center gap-1.5 rounded-full bg-lounge-gold font-display text-[16px] font-semibold whitespace-nowrap text-lounge-bg disabled:opacity-60"
+      >
+        <Icon name="check" size={18} />
+        {pending ? "Saving…" : "Mark as Made"}
+      </button>
     </div>
   );
 }

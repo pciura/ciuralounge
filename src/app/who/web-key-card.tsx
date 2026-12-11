@@ -67,7 +67,7 @@ export function WebKeyCard({ status }: { status: KeyStatus }) {
             spellCheck={false}
             placeholder="sk-ant-…"
             aria-label="Paste the API key"
-            className="h-12 w-full rounded-[12px] border border-lounge-line bg-lounge-bg px-3.5 font-mono text-[15px] text-lounge-text placeholder:text-lounge-muted focus:border-lounge-gold focus:outline-none"
+            className="h-12 w-full rounded-[12px] border border-lounge-line bg-lounge-bg px-3.5 font-mono text-[16px] text-lounge-text placeholder:text-lounge-muted focus:border-lounge-gold focus:outline-none"
           />
           <div className={`grid gap-2.5 ${status.set ? "grid-cols-2" : "grid-cols-1"}`}>
             {status.set ? (

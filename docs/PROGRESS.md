@@ -151,3 +151,8 @@
 - Inspire Me: /recipes/inspire (button beside Add a Recipe). Text + chips (Only What We Have, Twist on a Favorite, In Season, Use Up a Bottle). Three ideas, skipping drinks we have; Save to Recipes or Make It (saves first). Missing bottles land on Shopping via the saved recipe.
 - Tests mock the SDK (test/web-lookup.test.ts). Safety copy: /data/cocktails-before-web-lookup.db.
 - 2026-12-11 (Paul: "yes do that"): Bartender-only Web Lookup Key box on Who's Mixing. Key checked (models.list), stored in /data/secrets/web-api-key (600), outside DB/backups/export; client re-made when the key changes, so no restart. Status shows last 4 only; Replace / Remove. Safety copy: /data/cocktails-before-web-key.db.
+
+## Sideways scroll fix + Mark as Made (2026-12-11)
+- Cause: iPhone zooms the page when you tap a text box under 16 px and stays zoomed. The new Web Lookup Key box (15 px) and the Syrups bottle-size picker (15 px) did it. No page was actually wider than the screen (crawled every page at 375/390). Fix: both 16 px; `html, body { overflow-x: clip }`; test/no-zoom.test.ts fails on any input/textarea/select under 16 px.
+- Make It footer: servings + gold "Mark as Made" (logs a tasting for me today = Last Made + tasting log, then opens the recipe at the new entry with optional stars, "Skip"). Rate It button removed from Make It (stars now come after). Serve It (requests) unchanged but now also logs a tasting. Rounds/3-drink counting unchanged (still on opening Make It, or on Serve It for requests).
+- Safety copy: /data/cocktails-before-mark-made.db.

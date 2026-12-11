@@ -88,6 +88,20 @@ export async function logTastingForm(input: { recipeId: number; madeBy: number; 
   redirect(`/recipes/${recipeId}#tasting-log`);
 }
 
+/**
+ * Make It's "Mark as Made": logs that I made it today (it shows as Last Made and in the tasting log),
+ * then opens the recipe at the new log entry, where stars are optional.
+ */
+export async function markMadeForm(recipeId: number, madeOn: string): Promise<TastingResult> {
+  const me = await currentPerson();
+  if (!me) return { error: "Pick who's mixing first." };
+  const id = ingredientId(recipeId);
+  const res = logTasting({ recipeId: id, madeBy: me.id, ratedBy: me.id, madeOn: String(madeOn), stars: null, note: null });
+  if (!res.ok) return { error: res.error };
+  revalidatePath("/", "layout");
+  redirect(`/recipes/${id}?made=${res.id}#tasting-log`);
+}
+
 /** Adds or changes my stars on one tasting. */
 export async function rateTastingForm(tastingId: number, stars: number, note: string): Promise<TastingResult> {
   const me = await currentPerson();
@@ -143,7 +157,7 @@ export async function takeBackRequest() {
 }
 
 /** Make It's "Serve It" on a request: now it's made (and counts as one of the asker's three). */
-export async function serveRequest(requestId: number): Promise<{ error: string }> {
+export async function serveRequest(requestId: number, madeOn?: string): Promise<{ error: string }> {
   const me = await currentPerson();
   if (!me) return { error: "Pick who you are first." };
   const r = openRequestFor(ingredientId(requestId), me.id);
@@ -152,6 +166,8 @@ export async function serveRequest(requestId: number): Promise<{ error: string }
     const name = listPeople().find((p) => p.id === r.requestedBy)?.name ?? "They";
     return { error: `${name} has had three tonight. Water next.` };
   }
+  // Served counts as made too (Last Made and the tasting log); the asker can add stars later.
+  if (typeof madeOn === "string") logTasting({ recipeId: r.recipeId, madeBy: me.id, ratedBy: me.id, madeOn, stars: null, note: null });
   revalidatePath("/", "layout");
   redirect("/");
 }

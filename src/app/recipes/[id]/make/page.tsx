@@ -45,8 +45,8 @@ export default async function MakePage({ params, searchParams }: Props) {
   const serves = Number(sp.serves);
   return (
     <MakeIt
+      recipeId={r.id}
       back={`/recipes/${r.id}${sp.swap ? `?swap=${encodeURIComponent(sp.swap)}` : ""}`}
-      rate={`/recipes/${r.id}/rate${sp.swap ? `?swap=${encodeURIComponent(sp.swap)}` : ""}`}
       name={r.name}
       initialServings={[1, 2, 4, 8].includes(serves) ? serves : 1}
       prep={[
