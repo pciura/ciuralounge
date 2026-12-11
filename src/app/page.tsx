@@ -5,14 +5,14 @@ import { DrinkList, DrinkRow } from "@/components/drink-row";
 import { Logo, PageTitle } from "@/components/page-header";
 import { availability, oneBottleAway, swapParam } from "@/server/makeable";
 import { becauseYouLiked } from "@/server/suggest";
-import { currentPerson } from "@/server/people";
+import { bartenderView, currentPerson, seeingAsGuest } from "@/server/people";
 import { myRequest, requestsForMe } from "@/server/requests";
 import { lastMade } from "@/server/tastings";
 import { today } from "@/server/today";
 import { daysAgo } from "@/lib/when";
 import { RequestBanner, MyRequestNote } from "@/components/request-banner";
 import { LastCall } from "@/components/last-call";
-import { roundsTonight, ROUND_LIMIT, tonightsTab } from "@/server/rounds";
+import { atLimit, roundsTonight, tonightsTab } from "@/server/rounds";
 import { TonightsTab } from "@/components/tonights-tab";
 import { Icon } from "@/components/icons";
 
@@ -23,6 +23,9 @@ export default async function MakeNowPage() {
   const everything = availability();
   const byId = new Map(everything.map((a) => [a.recipe.id, a]));
   const asks = me ? requestsForMe(me.id) : [];
+  // The bartender makes the drinks: no tab and no last call on their phone (unless they're seeing it as a guest).
+  const behindTheBar = await bartenderView(me);
+  const previewing = me?.role === "bartender" && (await seeingAsGuest());
   const myRounds = me ? roundsTonight(me.id).length : 0;
   const mine = me ? myRequest(me.id) : null;
   const made = lastMade();
@@ -42,18 +45,26 @@ export default async function MakeNowPage() {
   return (
     <div className="flex flex-col gap-5">
       <Logo />
+      {previewing ? (
+        <Link
+          href="/who"
+          className="-mb-1 flex h-10 items-center justify-center gap-2 self-center rounded-full border border-dashed border-lounge-line px-4 text-[14px] text-lounge-muted"
+        >
+          Seeing it as a guest · <span className="font-semibold text-lounge-gold">Switch Back</span>
+        </Link>
+      ) : null}
       {asks.map((r) => (
         <RequestBanner
           key={r.id}
           request={r}
           availability={byId.get(r.recipeId) ?? null}
-          limited={!byId.get(r.recipeId)?.recipe.mocktail && roundsTonight(r.by.id).length >= ROUND_LIMIT}
+          limited={!byId.get(r.recipeId)?.recipe.mocktail && atLimit(r.by.id)}
         />
       ))}
       <PageTitle center eyebrow="Good evening. The bar is open." title="What Can We Make Tonight?" />
       {mine ? <MyRequestNote request={mine} /> : null}
-      {myRounds >= ROUND_LIMIT ? <LastCall count={myRounds} /> : null}
-      <TonightsTab tab={tonightsTab()} />
+      {!behindTheBar && me && atLimit(me.id) ? <LastCall count={myRounds} /> : null}
+      {behindTheBar ? null : <TonightsTab tab={tonightsTab()} />}
       {ready.length + withSwap.length ? (
         <Link
           href="/surprise"

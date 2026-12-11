@@ -1,7 +1,10 @@
 import { desc, eq, inArray } from "drizzle-orm";
 import { getDb, type Db } from "./db";
 import { ratings, recipes, tastings, users } from "./db/schema";
-import type { Person } from "./people";
+import type { Person as FullPerson } from "./people";
+
+/** Who made or rated a drink (the role doesn't matter here). */
+type Person = Pick<FullPerson, "id" | "name" | "color">;
 
 const db = (d?: Db) => d ?? getDb().db;
 

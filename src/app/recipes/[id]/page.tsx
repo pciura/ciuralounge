@@ -13,14 +13,14 @@ import { averages, lastMade, tastingLog } from "@/server/tastings";
 import { DrinkList, DrinkRow } from "@/components/drink-row";
 import { TasteChip } from "@/components/tastes";
 import { similarTo } from "@/server/suggest";
-import { currentPerson, listPeople } from "@/server/people";
+import { bartenderView, currentPerson, listPeople } from "@/server/people";
 import { myRequest } from "@/server/requests";
 import { today } from "@/server/today";
 import { daysAgo } from "@/lib/when";
 import { RequestButton } from "./request-button";
 import type { SourceType } from "@/lib/source";
 import { LastCall } from "@/components/last-call";
-import { roundsTonight, ROUND_LIMIT } from "@/server/rounds";
+import { atLimit, roundsTonight } from "@/server/rounds";
 import { DrinkHero } from "./drink-hero";
 import { readCrop } from "@/server/photos";
 import { TastingLog } from "./tasting-log";
@@ -48,6 +48,8 @@ export default async function RecipePage({ params, searchParams }: Props) {
   const r = applySwaps(base, parseSwapParam(sp.swap));
   const me = await currentPerson();
   const others = listPeople().filter((p) => p.id !== me?.id);
+  // The bartender doesn't ask for drinks: no Request This Drink on their phone.
+  const behindTheBar = await bartenderView(me);
   const mine = me ? myRequest(me.id) : null;
   const myOpen = mine?.status === "open" ? mine : null;
   const last = lastMade().get(r.id);
@@ -132,9 +134,9 @@ export default async function RecipePage({ params, searchParams }: Props) {
         </Link>
       ) : null}
 
-      {me && !r.mocktail && roundsTonight(me.id).length >= ROUND_LIMIT ? (
+      {!me || behindTheBar ? null : !r.mocktail && atLimit(me.id) ? (
         <LastCall count={roundsTonight(me.id).length} />
-      ) : me && others.length ? (
+      ) : others.length ? (
         <RequestButton
           requested={myOpen?.recipeId === r.id}
           othersNames={others.map((p) => p.name).join(" and ")}

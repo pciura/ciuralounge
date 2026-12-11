@@ -31,7 +31,7 @@ export function seedIfEmpty(db: Db): void {
     if (count(users) === 0)
       tx.insert(users)
         .values([
-          { name: "Paul", avatarColor: "#D1AE68" },
+          { name: "Paul", avatarColor: "#D1AE68", role: "bartender" },
           { name: "Flendy", avatarColor: "#D98C9A" },
         ])
         .run();

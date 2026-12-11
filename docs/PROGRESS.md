@@ -136,3 +136,10 @@
 
 ## Open questions
 - A traced vector logo would be sharper than the photo cut-out.
+
+## Bartender vs Guest roles + drink counter (2026-12-11)
+- `users.role` ("bartender" | "guest", migration 0014 sets Paul to bartender). Settings on Who's Mixing ("Behind the Bar").
+- Bartender view: no Tonight's Tab, no Request This Drink, no last-call card, and no three-drink limit (rounds.ts `unlimited`). Request banner, Make It, Serve It and bar editing stay.
+- "See as Guest" switch (cookie `lounge_view=guest`) for a bartender's phone; home shows "Seeing it as a guest · Switch Back".
+- Tonight's Tab hides the bartender unless they had a drink. Recipes page: "N Drinks in Our Library" plus counts on each tab.
+- Safety copy: /data/cocktails-before-roles.db.

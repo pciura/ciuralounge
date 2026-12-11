@@ -17,18 +17,22 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
   const view = (await searchParams).view;
   const showPrep = view === "prep";
   const showMocktails = view === "mocktails";
+  const all = listRecipes();
+  const cocktails = all.filter((r) => !r.mocktail);
+  const mocktails = all.filter((r) => r.mocktail);
+  const preps = listPreps();
   const h = await headers();
   const origin = process.env.APP_URL || `${h.get("x-forwarded-proto") ?? "http"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
   return (
     <div className="flex flex-col gap-5">
       <Wordmark />
-      <PageTitle title="Recipes" />
+      <PageTitle eyebrow={`${all.length} ${all.length === 1 ? "Drink" : "Drinks"} in Our Library`} title="Recipes" />
       <Segmented
         label="Recipe sections"
         items={[
-          { href: "/recipes", text: "Cocktails", active: !showPrep && !showMocktails },
-          { href: "/recipes?view=mocktails", text: "Mocktails", active: showMocktails },
-          { href: "/recipes?view=prep", text: "Syrups", active: showPrep },
+          { href: "/recipes", text: "Cocktails", count: String(cocktails.length), active: !showPrep && !showMocktails },
+          { href: "/recipes?view=mocktails", text: "Mocktails", count: String(mocktails.length), active: showMocktails },
+          { href: "/recipes?view=prep", text: "Syrups", count: String(preps.length), active: showPrep },
         ]}
       />
       {showPrep ? (
@@ -37,7 +41,7 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
             House-made syrups and juices, scaled to fill one of our bottles.
           </p>
           <BottleSize ml={getBottleMl()} />
-          <PrepList preps={listPreps()} today={today()} />
+          <PrepList preps={preps} today={today()} />
           <CalendarCard url={`${origin.replace(/\/$/, "")}/calendar/${calendarToken()}.ics`} />
         </>
       ) : showMocktails ? (
@@ -45,10 +49,10 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
           <p className="text-[15px] leading-relaxed text-balance text-lounge-muted">
             No alcohol at all, not even a dash of bitters. Made for the kids, good for everyone.
           </p>
-          <CocktailList recipes={listRecipes().filter((r) => r.mocktail)} kind="mocktail" />
+          <CocktailList recipes={mocktails} kind="mocktail" />
         </>
       ) : (
-        <CocktailList recipes={listRecipes().filter((r) => !r.mocktail)} kind="cocktail" />
+        <CocktailList recipes={cocktails} kind="cocktail" />
       )}
     </div>
   );

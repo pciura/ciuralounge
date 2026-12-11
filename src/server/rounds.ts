@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { getDb, type Db } from "./db";
 import { recipes, rounds } from "./db/schema";
-import { listPeople } from "./people";
+import { isBartender, listPeople } from "./people";
 import { getRecipe } from "./recipes";
 import { barDay } from "./requests";
 
@@ -19,7 +19,20 @@ export type DrinkerKey = string;
 export const userKey = (id: number): DrinkerKey => `u${id}`;
 export const isDrinkerKey = (k: unknown): k is DrinkerKey => typeof k === "string" && /^(u\d{1,6}|g[1-5])$/.test(k);
 
-export type Drinker = { key: DrinkerKey; name: string; letter: string; color: string; drinks: string[]; count: number; full: boolean };
+export type Drinker = {
+  key: DrinkerKey;
+  name: string;
+  letter: string;
+  color: string;
+  drinks: string[];
+  count: number;
+  full: boolean;
+  /** The bartender has no three-drink limit (and isn't on the tab unless they had one). */
+  bartender: boolean;
+};
+
+/** The bartender is never cut off. */
+const unlimited = (key: DrinkerKey, d?: Db) => /^u\d+$/.test(key) && isBartender(Number(key.slice(1)), d);
 
 /** Older rows (before guests) have no drinker: whoever's phone it was drank it. */
 const who = sql<string>`coalesce(${rounds.drinker}, 'u' || ${rounds.personId})`;
@@ -42,16 +55,22 @@ export function drinksTonight(key: DrinkerKey, d?: Db, now = new Date()): { reci
 
 /** One of us, by user id. */
 export const roundsTonight = (personId: number, d?: Db, now = new Date()) => drinksTonight(userKey(personId), d, now);
-export const atLimit = (personId: number, d?: Db, now = new Date()) => roundsTonight(personId, d, now).length >= ROUND_LIMIT;
-const keyAtLimit = (key: DrinkerKey, d?: Db, now = new Date()) => drinksTonight(key, d, now).length >= ROUND_LIMIT;
+export const atLimit = (personId: number, d?: Db, now = new Date()) => keyAtLimit(userKey(personId), d, now);
+const keyAtLimit = (key: DrinkerKey, d?: Db, now = new Date()) => !unlimited(key, d) && drinksTonight(key, d, now).length >= ROUND_LIMIT;
 
 /** Everyone who can drink tonight: the two of us, then Guest 1 to 5, each with tonight's drinks. */
 export function tonightsTab(d?: Db, now = new Date()): Drinker[] {
-  const people = listPeople(d).map((p) => ({ key: userKey(p.id), name: p.name, letter: p.name.slice(0, 1), color: p.color }));
-  const guests = GUEST_COLORS.map((color, i) => ({ key: `g${i + 1}`, name: `Guest ${i + 1}`, letter: String(i + 1), color }));
+  const people = listPeople(d).map((p) => ({
+    key: userKey(p.id),
+    name: p.name,
+    letter: p.name.slice(0, 1),
+    color: p.color,
+    bartender: p.role === "bartender",
+  }));
+  const guests = GUEST_COLORS.map((color, i) => ({ key: `g${i + 1}`, name: `Guest ${i + 1}`, letter: String(i + 1), color, bartender: false }));
   return [...people, ...guests].map((p) => {
     const drinks = drinksTonight(p.key, d, now).map((r) => r.name);
-    return { ...p, drinks, count: drinks.length, full: drinks.length >= ROUND_LIMIT };
+    return { ...p, drinks, count: drinks.length, full: !p.bartender && drinks.length >= ROUND_LIMIT };
   });
 }
 

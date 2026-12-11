@@ -1,3 +1,4 @@
+import { setRole } from "@/server/people";
 import { beforeEach, describe, expect, it } from "vitest";
 import { openDb, type Db } from "@/server/db";
 import { answerRequest, barDay, myRequest, requestDrink, requestsForMe, withdrawRequest } from "@/server/requests";
@@ -13,6 +14,7 @@ const evening = at("2026-12-10T23:40:00Z"); // 6:40 PM in New York
 beforeEach(() => {
   process.env.TZ = "America/New_York";
   db = openDb(":memory:").db;
+  setRole(1, "guest", db); // these tests are about the house rules for guests (Paul is the bartender by default)
 });
 const id = (name: string) => listRecipes(db).find((r) => r.name === name)!.id;
 

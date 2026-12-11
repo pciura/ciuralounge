@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { PageTitle, Wordmark } from "@/components/page-header";
-import { currentPerson, listPeople } from "@/server/people";
+import { currentPerson, listPeople, seeingAsGuest } from "@/server/people";
 import { backupStatus } from "@/server/backup";
 import { BackupCard } from "./backup-card";
+import { RolesCard } from "./roles-card";
 import { WhoPicker } from "./who-picker";
 
 export const metadata: Metadata = { title: "Who's mixing? · The Ciura's Cocktail Lounge" };
@@ -20,6 +21,7 @@ export default async function WhoPage() {
         This phone remembers who you are, so your ratings and notes go under your name. Tap the other name to switch.
       </p>
       <WhoPicker people={listPeople()} current={me?.id ?? null} then="/" />
+      <RolesCard people={listPeople()} me={me} asGuest={await seeingAsGuest()} />
       <section className="flex flex-col gap-2.5 rounded-[14px] border border-lounge-line bg-lounge-surface p-4">
         <h2 className="eyebrow">Our data</h2>
         <p className="text-[15px] leading-relaxed text-lounge-muted">

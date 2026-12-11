@@ -1,8 +1,8 @@
 import type { Drinker } from "@/server/rounds";
 
-/** Make Now's "Tonight's Tab": everyone's drinks tonight, three each. Guests appear after their first drink. */
+/** Make Now's "Tonight's Tab": everyone's drinks tonight, three each. Guests and the bartender appear after their first drink. */
 export function TonightsTab({ tab }: { tab: Drinker[] }) {
-  const rows = tab.filter((p) => p.key.startsWith("u") || p.count > 0);
+  const rows = tab.filter((p) => (p.key.startsWith("u") && !p.bartender) || p.count > 0);
   return (
     <section aria-label="Tonight's tab" className="flex flex-col gap-2.5">
       <h2 className="eyebrow">Tonight&apos;s Tab</h2>
@@ -22,11 +22,13 @@ export function TonightsTab({ tab }: { tab: Drinker[] }) {
                 {p.drinks.length ? [...p.drinks, ...(p.full ? ["Water next"] : [])].join(" · ") : "Nothing yet"}
               </span>
             </span>
-            <span className="flex flex-none gap-1" role="img" aria-label={`${p.count} of 3 tonight`}>
-              {[0, 1, 2].map((i) => (
-                <span key={i} className={`size-2 rounded-full ${i < p.count ? "bg-lounge-gold" : "border-[1.5px] border-lounge-line"}`} />
-              ))}
-            </span>
+            {p.bartender ? null : (
+              <span className="flex flex-none gap-1" role="img" aria-label={`${p.count} of 3 tonight`}>
+                {[0, 1, 2].map((i) => (
+                  <span key={i} className={`size-2 rounded-full ${i < p.count ? "bg-lounge-gold" : "border-[1.5px] border-lounge-line"}`} />
+                ))}
+              </span>
+            )}
           </li>
         ))}
       </ul>

@@ -15,6 +15,8 @@ export const users = sqliteTable("users", {
   name: text("name").notNull().unique(),
   avatarColor: text("avatar_color").notNull().default("#D1AE68"),
   passwordHash: text("password_hash"),
+  /** "bartender" (makes the drinks: no tab, no requests, no three-drink limit) or "guest". */
+  role: text("role", { enum: ["bartender", "guest"] }).notNull().default("guest"),
   createdAt: createdAt(),
 });
 
