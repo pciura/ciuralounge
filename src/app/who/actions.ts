@@ -2,7 +2,7 @@
 
 import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { getPerson, setRole, VIEW_COOKIE, WHO_COOKIE, type Role } from "@/server/people";
+import { currentPerson, getPerson, setRole, VIEW_COOKIE, WHO_COOKIE, type Role } from "@/server/people";
 
 /** Remembers on this phone who's using it (for about ten years, or until switched). */
 export async function chooseWho(personId: number) {
@@ -46,5 +46,23 @@ export async function seeAsGuest(on: boolean) {
       maxAge: 60 * 60 * 24 * 365,
     });
   else jar.delete(VIEW_COOKIE);
+  revalidatePath("/", "layout");
+}
+
+/** Bartender only: paste the web lookup key. It goes to the server and is never sent back. */
+export async function setWebKey(key: string): Promise<{ ok: true; last4: string } | { error: string }> {
+  const me = await currentPerson();
+  if (me?.role !== "bartender") return { error: "Only the bartender can change the key." };
+  const { saveWebKey } = await import("@/server/web-lookup");
+  const res = await saveWebKey(String(key ?? ""));
+  revalidatePath("/", "layout");
+  return res;
+}
+
+export async function clearWebKey(): Promise<void> {
+  const me = await currentPerson();
+  if (me?.role !== "bartender") throw new Error("Only the bartender can change the key.");
+  const { removeWebKey } = await import("@/server/web-lookup");
+  removeWebKey();
   revalidatePath("/", "layout");
 }

@@ -7,7 +7,7 @@ import type { TasteKey } from "@/lib/tastes";
 import { formatMeasure, ICE_LABEL, METHOD_LABEL } from "@/lib/drink";
 import type { FoundDrink, FoundLine } from "@/server/web-lookup";
 
-export const WEB_KEY_HELP = "Web lookup isn't set up yet. It needs its own Claude key on the server.";
+export const WEB_KEY_HELP = "Web lookup isn't set up yet. The bartender can paste its key in Who's Mixing, under Web Lookup Key.";
 
 const measure = (l: FoundLine) => formatMeasure(l.amount, l.unit, 1, "oz").amount;
 

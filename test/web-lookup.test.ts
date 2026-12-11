@@ -10,9 +10,16 @@ vi.mock("@anthropic-ai/sdk", () => {
     static AuthenticationError = class extends APIError {};
     static RateLimitError = class extends APIError {};
     static APIConnectionTimeoutError = class extends APIError {};
+    constructor(public opts: { apiKey?: string } = {}) {}
+    models = {
+      list: async () => {
+        if (this.opts.apiKey !== "sk-ant-good-key-0123456789abcdef") throw new Anthropic.AuthenticationError("no");
+        return { data: [] };
+      },
+    };
     messages = {
       create: async (req: Record<string, unknown>) => {
-        calls.push(req);
+        calls.push({ ...req, key: this.opts.apiKey });
         return answers.shift();
       },
     };
@@ -23,7 +30,10 @@ vi.mock("@anthropic-ai/sdk", () => {
 import { openDb, type Db } from "@/server/db";
 import { setInStock } from "@/server/bar";
 import { cleanRecipe, saveRecipe } from "@/server/recipes";
-import { cleanDrink, cleanSources, fillItIn, foundToForm, inspireMe, siteName, webLookupEnabled, WEB_KEY_VAR } from "@/server/web-lookup";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { cleanDrink, cleanSources, fillItIn, foundToForm, inspireMe, looksLikeKey, removeWebKey, saveWebKey, siteName, webKeyStatus, webLookupEnabled, WEB_KEY_VAR } from "@/server/web-lookup";
 
 let db: Db;
 beforeEach(() => {
@@ -31,8 +41,11 @@ beforeEach(() => {
   calls.length = 0;
   answers = [];
 });
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "lounge-key-"));
+process.env.DATA_DIR = tmp;
 afterEach(() => {
   delete process.env[WEB_KEY_VAR];
+  removeWebKey();
 });
 
 const research = (text: string, urls: string[]) => ({
@@ -143,5 +156,31 @@ describe("web lookup", () => {
       ["Naked and Famous", []],
     ]);
     expect(JSON.stringify(calls[0])).toContain("only what's in their bar");
+  });
+});
+
+describe("the key pasted in the app", () => {
+  const good = "sk-ant-good-key-0123456789abcdef";
+  it("checks it, keeps it outside the database, and only ever shows the last four", async () => {
+    expect(looksLikeKey("hello")).toBe(false);
+    expect(await saveWebKey("not a key")).toEqual({ error: expect.stringContaining("start with sk-ant-") });
+    expect(await saveWebKey("sk-ant-wrong-key-0123456789abcdef")).toEqual({ error: expect.stringContaining("didn't accept") });
+    expect(webLookupEnabled()).toBe(false);
+    expect(await saveWebKey(`  ${good}\n`)).toEqual({ ok: true, last4: "cdef" });
+    expect(webKeyStatus()).toEqual({ set: true, from: "app", last4: "cdef" });
+    const file = path.join(tmp, "secrets", "web-api-key");
+    expect(fs.statSync(file).mode & 0o777).toBe(0o600);
+    expect(JSON.stringify(webKeyStatus())).not.toContain(good);
+  });
+
+  it("is used straight away, no restart, and wins over the server's .env", async () => {
+    process.env[WEB_KEY_VAR] = "sk-ant-from-env";
+    expect(webKeyStatus()).toEqual({ set: true, from: "server", last4: "-env" });
+    await saveWebKey(good);
+    answers = [research("notes", ["https://punchdrink.com/x"]), json(paperPlane)];
+    await fillItIn("Paper Plane", db);
+    expect(calls.every((c) => c.key === good)).toBe(true);
+    removeWebKey();
+    expect(webKeyStatus().from).toBe("server");
   });
 });

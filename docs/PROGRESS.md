@@ -150,3 +150,4 @@
 - Fill It In: button beside Name on New/Edit Recipe, result card, Use This Recipe fills the form (source = Website + link).
 - Inspire Me: /recipes/inspire (button beside Add a Recipe). Text + chips (Only What We Have, Twist on a Favorite, In Season, Use Up a Bottle). Three ideas, skipping drinks we have; Save to Recipes or Make It (saves first). Missing bottles land on Shopping via the saved recipe.
 - Tests mock the SDK (test/web-lookup.test.ts). Safety copy: /data/cocktails-before-web-lookup.db.
+- 2026-12-11 (Paul: "yes do that"): Bartender-only Web Lookup Key box on Who's Mixing. Key checked (models.list), stored in /data/secrets/web-api-key (600), outside DB/backups/export; client re-made when the key changes, so no restart. Status shows last 4 only; Replace / Remove. Safety copy: /data/cocktails-before-web-key.db.

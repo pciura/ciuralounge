@@ -65,6 +65,8 @@ Without a key everything still works; you just type the details yourself.
 
 Without it, the Fill It In button and the Inspire Me page say "not set up yet".
 
+Easier: the bartender can paste the key in the app, on Who's Mixing under **Web Lookup Key**. It's checked with Anthropic, then saved to `/data/secrets/web-api-key` (mode 600; not in the database, backups or the export) and used right away, no restart. Only the last four characters are ever shown. A key pasted in the app wins over the one in `.env`; "Remove the key" deletes the file.
+
 ## Safety
 
 Only run `docker compose` commands **from this folder**. Never run `docker system prune` or `docker compose down` anywhere else: other apps on this server must not be touched.

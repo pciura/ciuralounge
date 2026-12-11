@@ -1,6 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
+import fs from "node:fs";
+import path from "node:path";
 import { asc, desc, eq, sql } from "drizzle-orm";
-import { getDb, type Db } from "./db";
+import { dataDir, getDb, type Db } from "./db";
 import { glasses, ICE, INGREDIENT_CATEGORIES, ingredients, METHODS, recipes, RIMS, UNITS } from "./db/schema";
 import { TASTES } from "@/lib/tastes";
 import { titleCase } from "@/lib/title-case";
@@ -11,7 +13,62 @@ import { titleCase } from "@/lib/title-case";
  * Nothing about anyone. Off unless the web lookup key is set on the server (its own key, with its own spend limit).
  */
 export const WEB_KEY_VAR = "ANTHROPIC_WEB_API_KEY";
-export const webLookupEnabled = () => Boolean(process.env[WEB_KEY_VAR]);
+
+/**
+ * The key can also be pasted in the app (Bartender only). It's kept in a file only the app can read,
+ * next to the database but not in it, so it never lands in backups or the export, and it's never shown again.
+ */
+const keyFile = () => path.join(dataDir(), "secrets", "web-api-key");
+function savedKey(): string | null {
+  try {
+    const k = fs.readFileSync(keyFile(), "utf8").trim();
+    return k || null;
+  } catch {
+    return null;
+  }
+}
+/** The key in use: one pasted in the app wins over the server's .env. */
+const webKey = (): string | null => savedKey() ?? (process.env[WEB_KEY_VAR] || null);
+export const webLookupEnabled = () => Boolean(webKey());
+
+export type KeyStatus = { set: boolean; from: "app" | "server" | null; last4: string | null };
+export function webKeyStatus(): KeyStatus {
+  const app = savedKey();
+  const k = app ?? (process.env[WEB_KEY_VAR] || null);
+  return { set: Boolean(k), from: app ? "app" : k ? "server" : null, last4: k ? k.slice(-4) : null };
+}
+
+/** Looks like an Anthropic API key: no spaces, sensible length. */
+export const looksLikeKey = (k: string) => /^sk-ant-[A-Za-z0-9_-]{20,300}$/.test(k);
+
+/** Checks the key works (one tiny call that lists models), then keeps it. */
+export async function saveWebKey(raw: string): Promise<{ ok: true; last4: string } | { error: string }> {
+  const k = String(raw ?? "").trim();
+  if (!looksLikeKey(k)) return { error: "That doesn't look like an API key. Anthropic keys start with sk-ant-." };
+  try {
+    await new Anthropic({ apiKey: k, timeout: 20_000, maxRetries: 0 }).models.list({ limit: 1 });
+  } catch (e) {
+    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return { error: "Anthropic didn't accept that key. Check it and paste it again." };
+    return { error: "Couldn't reach Anthropic to check the key. Try again in a moment." };
+  }
+  writeKeyFile(k);
+  return { ok: true, last4: k.slice(-4) };
+}
+
+/** Writes the key file, readable only by the app's own user. */
+export function writeKeyFile(k: string): void {
+  fs.mkdirSync(path.dirname(keyFile()), { recursive: true, mode: 0o700 });
+  const tmp = `${keyFile()}.tmp`;
+  fs.writeFileSync(tmp, k, { mode: 0o600 });
+  fs.renameSync(tmp, keyFile());
+  client = undefined;
+}
+
+/** Forgets the key pasted in the app (the server's .env one, if any, is used again). */
+export function removeWebKey(): void {
+  fs.rmSync(keyFile(), { force: true });
+  client = undefined;
+}
 
 const MODEL = "claude-opus-5-5";
 const FAMILIES = ["Sour", "Spirit-forward", "Highball", "Spritz", "Sparkling", "Tiki", "After dinner", "Other"] as const;
@@ -19,7 +76,16 @@ const TASTE_KEYS = TASTES.map((t) => t.key);
 
 const db = (d?: Db) => d ?? getDb().db;
 let client: Anthropic | undefined;
-const api = () => (client ??= new Anthropic({ apiKey: process.env[WEB_KEY_VAR], timeout: 120_000, maxRetries: 1 }));
+let clientKey: string | null = null;
+/** A client for the current key (made again when the key changes, so no restart is needed). */
+function api(): Anthropic {
+  const k = webKey();
+  if (!client || clientKey !== k) {
+    client = new Anthropic({ apiKey: k ?? undefined, timeout: 120_000, maxRetries: 1 });
+    clientKey = k;
+  }
+  return client;
+}
 
 export type Source = { title: string; url: string };
 export type FoundLine = { name: string; amount: number | null; unit: (typeof UNITS)[number]; optional: boolean; category: (typeof INGREDIENT_CATEGORIES)[number]; abv: number; inBar: boolean };
@@ -358,7 +424,7 @@ export async function inspireMe(wish: string, chip: InspireChip | null, d?: Db, 
 }
 
 function friendly(e: unknown): string {
-  if (e instanceof Anthropic.AuthenticationError) return "The web lookup key on the server isn't working. Check it in .env.";
+  if (e instanceof Anthropic.AuthenticationError) return "The web lookup key isn't working. Replace it in Who's Mixing, under Web Lookup Key.";
   if (e instanceof Anthropic.RateLimitError) return "Too many lookups at once, or the spend limit is reached. Try again later.";
   if (e instanceof Anthropic.APIConnectionTimeoutError) return "The lookup took too long. Try again.";
   if (e instanceof Anthropic.APIError) return "The web lookup didn't work this time. Try again.";

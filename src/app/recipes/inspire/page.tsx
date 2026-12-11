@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { PageTitle, Wordmark } from "@/components/page-header";
-import { INSPIRE_CHIPS, WEB_KEY_VAR, webLookupEnabled } from "@/server/web-lookup";
+import { INSPIRE_CHIPS, webLookupEnabled } from "@/server/web-lookup";
 import { Inspire } from "./inspire";
 
 export const metadata: Metadata = { title: "Inspire Me · The Ciura's Cocktail Lounge" };
@@ -23,9 +23,12 @@ export default function InspirePage() {
         <section className="flex flex-col gap-2 rounded-[14px] border border-lounge-amber bg-lounge-surface p-4">
           <h2 className="eyebrow !text-lounge-amber">Not Set Up Yet</h2>
           <p className="text-[15px] leading-relaxed text-lounge-muted">
-            Inspire Me and Fill It In need their own Claude key on the server. Add this line to the <span className="font-mono text-[14px] text-lounge-text">.env</span> file, then restart the app:
+            Inspire Me and Fill It In need their own Claude key. The bartender can paste it in{" "}
+            <Link href="/who" className="text-lounge-gold underline underline-offset-4">
+              Who&apos;s Mixing
+            </Link>
+            , under Web Lookup Key.
           </p>
-          <code className="truncate rounded-[8px] border border-lounge-line bg-lounge-bg px-3 py-2 font-mono text-[13px] text-lounge-text">{WEB_KEY_VAR}=sk-ant-…</code>
         </section>
       )}
       <Inspire ready={ready} chips={Object.entries(INSPIRE_CHIPS).map(([key, label]) => ({ key, label }))} />
