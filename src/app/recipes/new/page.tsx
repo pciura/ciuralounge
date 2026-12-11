@@ -1,3 +1,4 @@
+import { webLookupEnabled } from "@/server/web-lookup";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "@/components/icons";
@@ -21,6 +22,7 @@ export default function NewRecipePage() {
       <RecipeForm
         glasses={glasses}
         bar={ingredients}
+        webReady={webLookupEnabled()}
         value={{
           id: null,
           name: "",

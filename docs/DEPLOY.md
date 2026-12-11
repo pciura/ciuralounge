@@ -55,6 +55,16 @@ The database and photos live in the Docker volume `ciuralounge_data` and survive
 
 Without a key everything still works; you just type the details yourself.
 
+### Web lookup: Fill It In and Inspire Me (optional, its own key)
+
+"Fill It In" on the recipe form looks a drink up on the web (spec, glass, ice, garnish, history, sources). "Inspire Me" (Recipes tab) finds new recipe ideas matched to our bar. Both use Claude with web search, on **their own key** so it can have its own spend limit. Sent: the drink name or the description typed, plus our ingredient and glass names; nothing about anyone. Roughly a few cents per lookup.
+
+1. In the Claude Console, create a new API key (e.g. "Cocktail Lounge web lookup") and set a monthly spend limit for it.
+2. On the server, edit `.env` in this folder (`nano ~/ciuralounge/.env`) and add a line: `ANTHROPIC_WEB_API_KEY=sk-ant-...`
+3. `docker compose up -d` to restart with the key.
+
+Without it, the Fill It In button and the Inspire Me page say "not set up yet".
+
 ## Safety
 
 Only run `docker compose` commands **from this folder**. Never run `docker system prune` or `docker compose down` anywhere else: other apps on this server must not be touched.

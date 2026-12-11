@@ -81,13 +81,24 @@ export function CocktailList({ recipes, kind }: { recipes: RecipeSummary[]; kind
         </p>
       )}
 
-      <Link
-        href="/recipes/new"
-        className="flex h-12 items-center justify-center gap-1.5 rounded-full border border-dashed border-lounge-line text-[16px] font-semibold text-lounge-gold"
-      >
-        <Icon name="plus" size={18} />
-        {kind === "mocktail" ? "Add a Mocktail" : "Add a Recipe"}
-      </Link>
+      <div className={`grid gap-2.5 ${kind === "cocktail" ? "grid-cols-2" : "grid-cols-1"}`}>
+        {kind === "cocktail" ? (
+          <Link
+            href="/recipes/inspire"
+            className="flex h-12 items-center justify-center gap-1.5 rounded-full border border-lounge-gold text-[16px] font-semibold whitespace-nowrap text-lounge-gold"
+          >
+            <Icon name="sparkle" size={18} />
+            Inspire Me
+          </Link>
+        ) : null}
+        <Link
+          href="/recipes/new"
+          className="flex h-12 items-center justify-center gap-1.5 rounded-full border border-dashed border-lounge-line text-[16px] font-semibold whitespace-nowrap text-lounge-gold"
+        >
+          <Icon name="plus" size={18} />
+          {kind === "mocktail" ? "Add a Mocktail" : "Add a Recipe"}
+        </Link>
+      </div>
     </div>
   );
 }

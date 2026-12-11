@@ -143,3 +143,10 @@
 - "See as Guest" switch (cookie `lounge_view=guest`) for a bartender's phone; home shows "Seeing it as a guest · Switch Back".
 - Tonight's Tab hides the bartender unless they had a drink. Recipes page: "N Drinks in Our Library" plus counts on each tab.
 - Safety copy: /data/cocktails-before-roles.db.
+
+## Fill It In + Inspire Me (2026-12-11, Paul: "Build both")
+- `src/server/web-lookup.ts`: Claude (claude-opus-5-5) with `web_search_20260318` writes notes (handles pause_turn), then a second call with structured output tidies them into our recipe shape; `cleanDrink` checks everything and marks In Bar / Need It; sources = cited pages, one per site, short names.
+- Own key `ANTHROPIC_WEB_API_KEY` (spend limit), separate from the label reader's key. Off = "not set up yet" on the button and page.
+- Fill It In: button beside Name on New/Edit Recipe, result card, Use This Recipe fills the form (source = Website + link).
+- Inspire Me: /recipes/inspire (button beside Add a Recipe). Text + chips (Only What We Have, Twist on a Favorite, In Season, Use Up a Bottle). Three ideas, skipping drinks we have; Save to Recipes or Make It (saves first). Missing bottles land on Shopping via the saved recipe.
+- Tests mock the SDK (test/web-lookup.test.ts). Safety copy: /data/cocktails-before-web-lookup.db.

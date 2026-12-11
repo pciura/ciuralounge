@@ -1,3 +1,4 @@
+import { webLookupEnabled } from "@/server/web-lookup";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -22,7 +23,7 @@ export default async function EditRecipePage({ params }: { params: Promise<{ id:
         {r.name}
       </Link>
       <PageTitle title="Edit Recipe" />
-      <RecipeForm glasses={glasses} bar={ingredients} value={r} />
+      <RecipeForm glasses={glasses} bar={ingredients} value={r} webReady={webLookupEnabled()} />
     </div>
   );
 }

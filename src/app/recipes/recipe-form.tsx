@@ -11,6 +11,9 @@ import { CATEGORIES, field } from "../bar/add-bottle";
 /** The bar form field, without its full width, for fields that sit side by side. */
 const inline = field.replace("w-full", "");
 import { removeRecipe, saveRecipeForm } from "./actions";
+import { lookUpDrink } from "./lookup-actions";
+import { FoundCard, Searching, WEB_KEY_HELP } from "./found";
+import type { FoundDrink } from "@/server/web-lookup";
 import { SOURCE_LABEL, SOURCE_TYPES, type SourceType } from "@/lib/source";
 
 type Glass = { id: number; name: string; icon: string; owned: boolean };
@@ -76,7 +79,7 @@ let nextKey = 1;
 const blankLine = (): Line => ({ key: nextKey++, name: "", amount: "", unit: "oz", optional: false, note: "", category: "spirit", abv: "" });
 
 /** Add or edit a recipe: icon pickers for glass, method, ice and rim; ingredients with bar measures. */
-export function RecipeForm({ value, glasses, bar }: { value: RecipeFormValue; glasses: Glass[]; bar: BarIngredient[] }) {
+export function RecipeForm({ value, glasses, bar, webReady = false }: { value: RecipeFormValue; glasses: Glass[]; bar: BarIngredient[]; webReady?: boolean }) {
   const [name, setName] = useState(value.name);
   const [glassId, setGlassId] = useState<number | null>(value.glassId);
   const [method, setMethod] = useState<Method>(value.method);
@@ -107,6 +110,54 @@ export function RecipeForm({ value, glasses, bar }: { value: RecipeFormValue; gl
   const [error, setError] = useState<string | null>(null);
   const [saving, start] = useTransition();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [found, setFound] = useState<FoundDrink | null>(null);
+  const [lookErr, setLookErr] = useState<string | null>(null);
+  const [looking, look] = useTransition();
+
+  const lookUp = () => {
+    setLookErr(null);
+    setFound(null);
+    if (!webReady) return setLookErr(WEB_KEY_HELP);
+    if (name.trim().length < 2) return setLookErr("Type the drink's name first.");
+    look(async () => {
+      const res = await lookUpDrink(name);
+      if ("error" in res) setLookErr(res.error);
+      else setFound(res.drink);
+    });
+  };
+
+  /** "Use This Recipe": everything Fill It In found goes into the form, to check before saving. */
+  const applyFound = (d: FoundDrink) => {
+    setName(d.name);
+    setGlassId(glasses.find((g) => g.name === d.glass)?.id ?? null);
+    setMethod(d.method);
+    setIce(d.ice);
+    setRim(d.rim);
+    setRimNote(d.rimNote ?? "");
+    setGarnish(d.garnish ?? "");
+    setFamily(d.family ?? "");
+    setTastes(d.tastes as TasteKey[]);
+    setSteps(d.steps.join("\n"));
+    setAbout(d.about);
+    const src = d.sources[0];
+    if (src) {
+      setSourceType("website");
+      setSource(src.title);
+      setSourceUrl(src.url);
+    }
+    setLines(
+      d.lines.map((l) => ({
+        ...blankLine(),
+        name: l.name,
+        amount: amountInput(l.amount),
+        unit: l.unit,
+        optional: l.optional,
+        category: l.category,
+        abv: l.abv ? String(l.abv) : "",
+      })),
+    );
+    setFound(null);
+  };
 
   const known = new Map(bar.map((b) => [b.name.toLowerCase(), b]));
   const update = (key: number, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
@@ -168,8 +219,39 @@ export function RecipeForm({ value, glasses, bar }: { value: RecipeFormValue; gl
       }}
     >
       <Card title="Name">
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required autoComplete="off" placeholder="e.g. Paper Plane" aria-label="Name" className={field} />
+        <div className="flex gap-2">
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required autoComplete="off" placeholder="e.g. Paper Plane" aria-label="Name" className={`${inline} min-w-0 flex-1`} />
+          <button
+            type="button"
+            onClick={lookUp}
+            disabled={looking}
+            className={`flex h-12 flex-none items-center gap-1.5 rounded-full px-4 text-[15px] font-bold whitespace-nowrap ${
+              webReady ? "bg-lounge-gold text-lounge-bg" : "border border-lounge-line text-lounge-muted"
+            }`}
+          >
+            <Icon name="globe" size={18} />
+            Fill It In
+          </button>
+        </div>
+        {looking ? <Searching /> : null}
+        {lookErr ? (
+          <p role="alert" className="text-[14px] leading-snug text-lounge-amber">
+            {lookErr}
+          </p>
+        ) : !found && !looking ? (
+          <p className="text-[13px] text-lounge-muted">Fill It In looks the drink up on the web.</p>
+        ) : null}
       </Card>
+      {found ? (
+        <div className="-mt-1 flex flex-col gap-2.5">
+          <FoundCard drink={found} />
+          <button type="button" onClick={() => applyFound(found)} className="flex h-12 items-center justify-center gap-2 rounded-full bg-lounge-gold text-[16px] font-bold text-lounge-bg">
+            <Icon name="check" size={18} />
+            Use This Recipe
+          </button>
+          <p className="text-center text-[13px] text-lounge-muted">You can change anything before saving. What we don&apos;t have goes on the Shopping list.</p>
+        </div>
+      ) : null}
 
       <Card title="Glass">
         <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Glass">

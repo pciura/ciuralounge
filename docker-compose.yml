@@ -16,6 +16,8 @@ services:
       TZ: ${TZ:-America/New_York}
       # Optional: lets Claude read bottle labels from photos. Empty = off.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Optional: its own key (with a spend limit) for Fill It In and Inspire Me, which search the web. Empty = off.
+      ANTHROPIC_WEB_API_KEY: ${ANTHROPIC_WEB_API_KEY:-}
       # Nightly backups also go here (besides /data/backups). See docs/DEPLOY.md.
       BACKUP_DIR: /backups
     # Localhost only. Phones reach it through `tailscale serve` (HTTPS on the tailnet).
