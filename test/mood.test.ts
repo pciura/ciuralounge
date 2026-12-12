@@ -68,12 +68,13 @@ describe("Music on the Sonos", () => {
     expect(favs.map((f) => [f.title, f.kind])).toEqual([
       ["TCCL - PL1", "Sonos Playlist · 104 Songs"],
       ["tccl-pl 2", "Sonos Playlist · 20 Songs"],
+      ["TCCL PL4 Panto Xmas", "Sonos Playlist · 5 Songs"],
       ["TCCL - PL5", "Apple Music Playlist"],
       ["TCCL-PL8", "Apple Music Radio"],
-    ]); // Dinner Party and "TCCL - PL1 old" stay hidden; the TCCL - PL1 favorite is a duplicate of the playlist
-    expect(favs[3]!.uri).toBe("x-sonosapi-radio:ra.jazz?sid=204&flags=8300&sn=3");
-    expect(favs[3]!.meta.startsWith("<DIDL-Lite")).toBe(true);
-    expect(favs[3]!.art).toBe(`/api/mood/art?p=${encodeURIComponent("/getaa?s=1&u=FV%3A2%2F3")}`);
+    ]); // Dinner Party and "Old TCCL - PL1" stay hidden; the TCCL - PL1 favorite is a duplicate of the playlist
+    expect(favs[4]!.uri).toBe("x-sonosapi-radio:ra.jazz?sid=204&flags=8300&sn=3");
+    expect(favs[4]!.meta.startsWith("<DIDL-Lite")).toBe(true);
+    expect(favs[4]!.art).toBe(`/api/mood/art?p=${encodeURIComponent("/getaa?s=1&u=FV%3A2%2F3")}`);
   });
 
   it("plays a My Sonos favorite through the queue and shows the song", async () => {
@@ -89,13 +90,17 @@ describe("Music on the Sonos", () => {
     expect(s.track).toMatchObject({ title: "Fly Me to the Moon", artist: "Frank Sinatra" });
   });
 
-  it("shows only our TCCL - PL playlists, and plays one through the queue", async () => {
+  it("shows only playlists whose name starts with TCCL - PL and a number, and plays one through the queue", async () => {
     setUp();
     expect(isOurPlaylist("TCCL - PL1")).toBe(true);
     expect(isOurPlaylist("tccl-pl 12")).toBe(true);
     expect(isOurPlaylist("TCCL - PL")).toBe(false);
     expect(isOurPlaylist("Dinner Party")).toBe(false);
-    expect(isOurPlaylist("TCCL - PL1 old")).toBe(false);
+    expect(isOurPlaylist("TCCL - PL1 Easy")).toBe(true);
+    expect(isOurPlaylist("TCCL - PL3 Xmas")).toBe(true);
+    expect(isOurPlaylist("TCCL PL4 Panto Xmas")).toBe(true);
+    expect(isOurPlaylist("Old TCCL - PL1")).toBe(false);
+    expect(isOurPlaylist("TCCL - PLAY")).toBe(false);
     fake.calls.length = 0;
     await playFavorite("SQ:3", db);
     expect(fake.calls.map((c) => c.action)).toEqual(["Browse", "Browse", "RemoveAllTracksFromQueue", "AddURIToQueue", "SetAVTransportURI", "Play"]);

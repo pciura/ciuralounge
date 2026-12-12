@@ -139,8 +139,12 @@ export function parseFavorites(didl: string): Favorite[] {
   return out;
 }
 
-/** Only our own Sonos playlists show in the app: named "TCCL - PL" and a number (Paul, 2026-12-12). Spacing and case don't matter. */
-const OUR_PLAYLIST = /^\s*TCCL\s*-?\s*PL\s*(\d+)\s*$/i;
+/**
+ * Only our own Sonos playlists show in the app: the name starts with "TCCL - PL" and a number,
+ * and anything may follow, like "TCCL - PL3 Xmas" or "TCCL PL4 Panto Xmas" (Paul, 2026-12-12).
+ * Spacing, the dash and case don't matter.
+ */
+const OUR_PLAYLIST = /^\s*TCCL\s*-?\s*PL\s*(\d+)(?!\d)/i;
 export const isOurPlaylist = (title: string) => OUR_PLAYLIST.test(title);
 
 /** Saved Sonos playlists (Browse SQ:), only ours, in number order. They play through the queue. */
@@ -294,7 +298,7 @@ export async function favorites(d?: Db, fresh = false): Promise<Favorite[]> {
       ["RequestedCount", 100],
       ["SortCriteria", ""],
     ]);
-  // Only our own "TCCL - PL<n>" lists (Paul, 2026-12-12): Sonos playlists first, then My Sonos favorites with that name.
+  // Only our own "TCCL - PL<n> …" lists (Paul, 2026-12-12): Sonos playlists first, then My Sonos favorites with that name.
   const [sq, fv] = await Promise.all([browse("SQ:").catch(() => ""), browse("FV:2").catch(() => "")]);
   if (!sq && !fv) throw new MoodError("unreachable");
   const key = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
