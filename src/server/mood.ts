@@ -9,7 +9,7 @@ import { settings } from "./db/schema";
  *
  * Sonos: the speaker's own local control (UPnP, port 1400). Music comes from "My Sonos" (Sonos favorites):
  * the Apple Music playlists Paul adds there in the Sonos app. The speaker streams them itself.
- * WLED: each controller's JSON API (/json/state, /presets.json). "Looks" are WLED presets with the same name.
+ * WLED: each controller's JSON API (/json/state, /json/eff). The app sets effect and color itself, per zone (see below).
  */
 
 const db = (d?: Db) => d ?? getDb().db;
@@ -345,7 +345,15 @@ export async function setVolume(v: number, d?: Db): Promise<void> {
 
 // ---------------------------------------------------------------- WLED
 
-type WledState = { on?: boolean; bri?: number; ps?: number; seg?: { col?: number[][] }[] };
+/**
+ * Lights work in zones (Paul, 2026-12-11). WLED's own sync decides who follows whom: a light that listens to a
+ * sync group another light sends on is that light's follower (Bar and DJ Sign follow the DJ Booth), and the app
+ * only talks to the zone's leader. A light nobody leads is a zone of its own (DJ Verticals, the volume meter).
+ * Looks are set directly (effect + color), no WLED presets needed.
+ */
+
+type WledSeg = { id?: number; fx?: number; pal?: number; col?: number[][] };
+type WledState = { on?: boolean; bri?: number; seg?: WledSeg[]; udpn?: { send?: boolean; recv?: boolean; sgrp?: number; rgrp?: number } };
 async function wled<T>(host: string, path: string, body?: unknown): Promise<T> {
   let r: Response;
   try {
@@ -363,89 +371,170 @@ async function wled<T>(host: string, path: string, body?: unknown): Promise<T> {
   return (await r.json()) as T;
 }
 
-/** Preset names per controller, from /presets.json (cached for a minute). */
-const presetCache = new Map<string, { at: number; byName: Map<string, number> }>();
-export function presetNames(json: Record<string, { n?: string } | undefined>): Map<string, number> {
-  const byName = new Map<string, number>();
-  for (const [id, p] of Object.entries(json)) {
-    const n = Number(id);
-    const name = p?.n?.trim();
-    if (n > 0 && name && !byName.has(name)) byName.set(name, n);
+/** Solid, plus three music effects that bounce to the sound (each light's own microphone). Paul's picks from his presets. */
+export const EFFECTS = [
+  { key: "solid", name: "Solid", wled: "Solid", id: 0, music: false },
+  { key: "gravimeter", name: "Gravimeter", wled: "Gravimeter", id: 132, music: true },
+  { key: "noisemeter", name: "Noisemeter", wled: "Noisemeter", id: 136, music: true },
+  { key: "ripple", name: "Ripple Peak", wled: "Ripple Peak", id: 148, music: true },
+] as const;
+export type EffectKey = (typeof EFFECTS)[number]["key"];
+
+/** Colors as RGBW: our strips have a white chip, set by hand (no auto white). Music effects color through a palette, which only uses RGB. */
+export const COLORS = [
+  { key: "white", name: "Warm White", rgbw: [255, 170, 90, 255], hex: "#f6dcb4" },
+  { key: "candle", name: "Candlelight", rgbw: [255, 90, 0, 70], hex: "#ff8a3d" },
+  { key: "gold", name: "Gold", rgbw: [255, 160, 0, 0], hex: "#ffa000" },
+  { key: "red", name: "Red", rgbw: [255, 0, 0, 0], hex: "#ff2a2a" },
+  { key: "pink", name: "Pink", rgbw: [255, 0, 90, 0], hex: "#ff3d8b" },
+  { key: "purple", name: "Purple", rgbw: [140, 0, 255, 0], hex: "#9b3dff" },
+  { key: "blue", name: "Blue", rgbw: [0, 40, 255, 0], hex: "#2f5bff" },
+  { key: "teal", name: "Teal", rgbw: [0, 200, 160, 0], hex: "#1fc9a5" },
+  { key: "green", name: "Green", rgbw: [0, 255, 40, 0], hex: "#33e05a" },
+  { key: "rainbow", name: "Rainbow", rgbw: [255, 0, 0, 0], hex: "" },
+] as const;
+export type ColorKey = (typeof COLORS)[number]["key"];
+/** WLED palettes: "* Color 1" follows the color we send; "Rainbow" ignores it (music effects only). */
+const PAL_COLOR = 2;
+const PAL_RAINBOW = 11;
+
+/** Effect ids by name per controller (they can move between WLED versions), cached for the session. */
+const effectCache = new Map<string, Map<string, number>>();
+async function effectId(host: string, key: EffectKey): Promise<number> {
+  const e = EFFECTS.find((x) => x.key === key)!;
+  let byName = effectCache.get(host);
+  if (!byName) {
+    byName = new Map();
+    try {
+      (await wled<string[]>(host, "/json/eff")).forEach((n, i) => byName!.set(n, i));
+      effectCache.set(host, byName);
+    } catch {
+      /* fall back to the 16.0 numbers */
+    }
   }
-  return byName;
-}
-async function presets(host: string): Promise<Map<string, number>> {
-  const hit = presetCache.get(host);
-  if (hit && Date.now() - hit.at < 60_000) return hit.byName;
-  let byName = new Map<string, number>();
-  try {
-    byName = presetNames(await wled<Record<string, { n?: string }>>(host, "/presets.json"));
-  } catch {
-    /* no presets saved yet */
-  }
-  presetCache.set(host, { at: Date.now(), byName });
-  return byName;
+  return byName.get(e.wled) ?? e.id;
 }
 
-export type LightStatus = { index: number; name: string; reachable: boolean; on: boolean; bri: number; color: string | null; look: string | null };
-export type LightsStatus = { lights: LightStatus[]; looks: string[]; look: string | null; anyOn: boolean; bri: number };
+export type Zone = {
+  index: number;
+  name: string;
+  followers: string[];
+  reachable: boolean;
+  on: boolean;
+  bri: number;
+  effect: EffectKey | null;
+  color: ColorKey | null;
+  hex: string | null;
+};
 
 const hex = (c?: number[]) => (c && c.length >= 3 ? "#" + c.slice(0, 3).map((v) => Math.max(0, Math.min(255, v | 0)).toString(16).padStart(2, "0")).join("") : null);
+const sameColor = (a: readonly number[], b?: number[]) => Boolean(b) && a.every((v, i) => (b![i] ?? 0) === v);
+
+/** Which effect and color a light shows, if it's one of ours. */
+export function readLook(s: WledState, ids: Map<EffectKey, number>): { effect: EffectKey | null; color: ColorKey | null } {
+  const seg = s.seg?.[0];
+  const effect = EFFECTS.find((e) => (ids.get(e.key) ?? e.id) === seg?.fx)?.key ?? null;
+  const music = effect !== null && effect !== "solid";
+  const color = music && seg?.pal === PAL_RAINBOW ? "rainbow" : (COLORS.find((c) => c.key !== "rainbow" && sameColor(c.rgbw, seg?.col?.[0]))?.key ?? null);
+  return { effect, color };
+}
+
+/** Who follows whom, from each light's sync settings: listening on a group the other sends on. */
+export function zonesOf(lights: { index: number; state: WledState | null }[]): Map<number, number[]> {
+  const leaderOf = new Map<number, number>();
+  for (const f of lights) {
+    const u = f.state?.udpn;
+    if (!u?.recv || !u.rgrp) continue;
+    const lead = lights.find((l) => l !== f && l.state?.udpn?.send && (l.state.udpn.sgrp ?? 0) & u.rgrp!);
+    if (lead) leaderOf.set(f.index, lead.index);
+  }
+  const zones = new Map<number, number[]>();
+  for (const l of lights) {
+    let root = l.index;
+    for (let hops = 0; leaderOf.has(root) && hops < lights.length; hops++) root = leaderOf.get(root)!;
+    if (!zones.has(root)) zones.set(root, []);
+    if (root !== l.index) zones.get(root)!.push(l.index);
+  }
+  // A leader that turned out to follow someone itself is merged above; keep zone order as set up.
+  return new Map([...zones.entries()].sort(([a], [b]) => a - b));
+}
+
+export type LightsStatus = {
+  zones: Zone[];
+  effects: { key: EffectKey; name: string; music: boolean }[];
+  colors: { key: ColorKey; name: string; hex: string }[];
+};
 
 export async function lightsStatus(d?: Db): Promise<LightsStatus> {
   const all = getMoodSetup(d).lights.map((l, index) => ({ ...l, index })).filter((l) => l.host);
-  const lights = await Promise.all(
-    all.map(async (l): Promise<LightStatus> => {
+  const read = await Promise.all(
+    all.map(async (l) => {
       try {
-        const [s, p] = await Promise.all([wled<WledState>(l.host, "/json/state"), presets(l.host)]);
-        const look = [...p.entries()].find(([, id]) => id === s.ps)?.[0] ?? null;
-        return { index: l.index, name: l.name, reachable: true, on: Boolean(s.on), bri: s.bri ?? 0, color: hex(s.seg?.[0]?.col?.[0]), look };
+        const state = await wled<WledState>(l.host, "/json/state");
+        const ids = new Map<EffectKey, number>();
+        for (const e of EFFECTS) ids.set(e.key, await effectId(l.host, e.key));
+        return { ...l, state, ids };
       } catch {
-        return { index: l.index, name: l.name, reachable: false, on: false, bri: 0, color: null, look: null };
+        return { ...l, state: null, ids: new Map<EffectKey, number>() };
       }
     }),
   );
-  const looks: string[] = [];
-  for (const l of all) for (const name of (presetCache.get(l.host)?.byName ?? new Map()).keys()) if (!looks.includes(name)) looks.push(name);
-  const on = lights.filter((l) => l.on);
-  const lookSet = new Set(on.map((l) => l.look));
+  const zones: Zone[] = [];
+  for (const [root, followers] of zonesOf(read)) {
+    const l = read.find((x) => x.index === root)!;
+    const s = l.state;
+    const look = s ? readLook(s, l.ids) : { effect: null, color: null };
+    zones.push({
+      index: root,
+      name: l.name,
+      followers: followers.map((i) => read.find((x) => x.index === i)!.name),
+      reachable: Boolean(s),
+      on: Boolean(s?.on),
+      bri: s?.bri ?? 0,
+      ...look,
+      hex: look.color ? (COLORS.find((c) => c.key === look.color)?.hex || null) : hex(s?.seg?.[0]?.col?.[0]),
+    });
+  }
   return {
-    lights,
-    looks,
-    look: on.length && lookSet.size === 1 ? ([...lookSet][0] ?? null) : null,
-    anyOn: on.length > 0,
-    bri: on.length ? Math.round(on.reduce((a, l) => a + l.bri, 0) / on.length) : lights.find((l) => l.reachable)?.bri ?? 128,
+    zones,
+    effects: EFFECTS.map(({ key, name, music }) => ({ key, name, music })),
+    colors: COLORS.map(({ key, name, hex }) => ({ key, name, hex })),
   };
 }
 
-const lightHosts = (d?: Db) => getMoodSetup(d).lights.filter((l) => l.host);
-
-/** Every light at once. Lights that can't be reached are skipped. */
-async function eachLight(d: Db | undefined, body: (host: string) => Promise<unknown>) {
-  const res = await Promise.allSettled(lightHosts(d).map((l) => body(l.host)));
-  if (res.length && res.every((r) => r.status === "rejected")) throw new MoodError("unreachable");
-}
-
-export const allLights = (on: boolean, d?: Db) => eachLight(d, (h) => wled(h, "/json/state", { on }));
-export const lightsBrightness = (bri: number, d?: Db) =>
-  eachLight(d, (h) => wled(h, "/json/state", { bri: Math.round(Math.max(1, Math.min(255, Number(bri) || 1))) }));
-
-export async function oneLight(index: number, on: boolean, d?: Db): Promise<void> {
+function zoneHost(index: number, d?: Db): string {
   const l = getMoodSetup(d).lights[index];
   if (!l?.host) throw new MoodError("no such light");
-  await wled(l.host, "/json/state", { on });
+  return l.host;
 }
 
-/** A look is a WLED preset with this name; each controller that has it switches to it. */
-export async function applyLook(name: string, d?: Db): Promise<void> {
-  const hosts = lightHosts(d).map((l) => l.host);
-  const targets: [string, number][] = [];
-  for (const h of hosts) {
-    const id = (await presets(h).catch(() => new Map<string, number>())).get(name);
-    if (id) targets.push([h, id]);
-  }
-  if (!targets.length) throw new MoodError("look not found");
-  await Promise.allSettled(targets.map(([h, id]) => wled(h, "/json/state", { on: true, ps: id })));
+/** A zone on or off: only its leader; WLED sync carries it to the followers. */
+export const zonePower = (index: number, on: boolean, d?: Db) => wled(zoneHost(index, d), "/json/state", { on });
+export const zoneBrightness = (index: number, bri: number, d?: Db) =>
+  wled(zoneHost(index, d), "/json/state", { on: true, bri: Math.round(Math.max(1, Math.min(255, Number(bri) || 1))) });
+
+/** Effect and/or color for a zone. Whatever isn't given stays as it is (or falls back to Solid / Gold). */
+export async function zoneLook(index: number, want: { effect?: string; color?: string }, d?: Db): Promise<void> {
+  const host = zoneHost(index, d);
+  const s = await wled<WledState>(host, "/json/state");
+  const ids = new Map<EffectKey, number>();
+  for (const e of EFFECTS) ids.set(e.key, await effectId(host, e.key));
+  const now = readLook(s, ids);
+  const effect = EFFECTS.find((e) => e.key === (want.effect ?? now.effect ?? "solid"));
+  if (!effect) throw new MoodError("no such effect");
+  let color = COLORS.find((c) => c.key === (want.color ?? now.color ?? "gold"));
+  if (!color) throw new MoodError("no such color");
+  if (color.key === "rainbow" && !effect.music) color = COLORS.find((c) => c.key === "gold")!; // Solid can't be a rainbow
+  const fx = ids.get(effect.key) ?? effect.id;
+  const changingFx = s.seg?.[0]?.fx !== fx;
+  const seg = (s.seg?.length ? s.seg : [{ id: 0 }]).map((g, i) => ({
+    id: g.id ?? i,
+    fx,
+    ...(changingFx ? { fxdef: true } : {}),
+    col: [[...color.rgbw]],
+    ...(effect.music ? { pal: color.key === "rainbow" ? PAL_RAINBOW : PAL_COLOR } : {}),
+  }));
+  await wled(host, "/json/state", { on: true, seg });
 }
 
 /** For the setup card: can we reach each one? */
@@ -459,7 +548,7 @@ export async function checkSetup(d?: Db): Promise<{ sonos: boolean | null; light
 /** Forget cached answers (tests, and after the addresses change). */
 export function resetMoodCaches() {
   uidCache.clear();
-  presetCache.clear();
+  effectCache.clear();
   favCache = null;
   started = null;
 }
