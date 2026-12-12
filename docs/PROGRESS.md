@@ -176,6 +176,7 @@
 - Tests: test/mood.test.ts against test/fake-mood.ts (a pretend Sonos + 4 WLED controllers; `node --experimental-strip-types test/fake-mood.ts` runs it for screenshots).
 - Paul to do: fill in the Sonos and the 4 WLED addresses; add Apple Music playlists to My Sonos in the Sonos app; save WLED presets (looks) with the same name on each controller. Fixed addresses (DHCP reservations) recommended.
 - 2026-12-12 (Paul): the Music panel lists only our own lists, named "TCCL - PL" + a number (spacing/case/dash loose: TCCL-PL1, tccl - pl 2). Sonos playlists (Browse SQ:, played via the queue with the savedqueues file URI) first in number order, then My Sonos favorites with that name; duplicates by name dropped. Everything else in the Sonos is hidden. Heading "Our Playlists".
+- 2026-12-12 (Paul): the name only has to START with "TCCL - PL" + a number; anything after it is fine and shown in full ("TCCL - PL1 Easy", "TCCL PL4 Panto Xmas"). Still sorted by the number.
 - 2026-12-12 (Paul): volume/brightness easier: dragging a slider no longer swipes the panel closed (data-noswipe), bigger slider (44 px tall, 30 px knob, touch-action none), and the speaker/sun icons are tap buttons (volume ±5, brightness ±25).
 
 ## Lights in zones: DJ Booth and DJ Verticals, colors + music effects (2026-12-11, Paul)

@@ -278,7 +278,7 @@ function MusicTab({ ready, bartender }: { ready: boolean; bartender: boolean }) 
         <p className="-mt-2 text-[14px] text-lounge-muted">Loading…</p>
       ) : favs.length === 0 ? (
         <p className="-mt-2 text-[14px] leading-relaxed text-lounge-muted">
-          No playlists yet. In the Sonos app, save a playlist named TCCL - PL and a number, like TCCL - PL2, and it shows up here.
+          No playlists yet. In the Sonos app, save a playlist whose name starts with TCCL - PL and a number, like TCCL - PL2 Lounge, and it shows up here.
         </p>
       ) : (
         <ul className="-mt-2 flex flex-col">

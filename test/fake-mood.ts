@@ -20,7 +20,8 @@ export const PLAYLISTS = [
   { id: "SQ:7", title: "Dinner Party", n: 12 },
   { id: "SQ:3", title: "TCCL - PL1", n: 104 },
   { id: "SQ:9", title: "tccl-pl 2", n: 20 },
-  { id: "SQ:10", title: "TCCL - PL1 old", n: 5 },
+  { id: "SQ:10", title: "TCCL PL4 Panto Xmas", n: 5 },
+  { id: "SQ:11", title: "Old TCCL - PL1", n: 8 },
 ];
 const sqDidl = () =>
   `<DIDL-Lite ${NS}>` +
