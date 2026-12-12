@@ -1,17 +1,16 @@
 import { currentPerson } from "@/server/people";
 import {
-  allLights,
-  applyLook,
   favorites,
-  lightsBrightness,
   lightsStatus,
   moodReady,
   MoodError,
   musicControl,
   musicStatus,
-  oneLight,
   playFavorite,
   setVolume,
+  zoneBrightness,
+  zoneLook,
+  zonePower,
 } from "@/server/mood";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +33,7 @@ export async function GET(req: Request) {
   }
 }
 
-type Body = { do?: string; value?: unknown; index?: unknown };
+type Body = { do?: string; value?: unknown; index?: unknown; effect?: unknown; color?: unknown };
 
 export async function POST(req: Request) {
   if (!(await currentPerson())) return json({ error: "who" }, 401);
@@ -58,17 +57,17 @@ export async function POST(req: Request) {
       case "favorite":
         await playFavorite(String(b.value ?? ""));
         break;
-      case "lights":
-        await allLights(Boolean(b.value));
-        break;
       case "light":
-        await oneLight(Number(b.index), Boolean(b.value));
+        await zonePower(Number(b.index), Boolean(b.value));
         break;
       case "brightness":
-        await lightsBrightness(Number(b.value));
+        await zoneBrightness(Number(b.index), Number(b.value));
         break;
       case "look":
-        await applyLook(String(b.value ?? ""));
+        await zoneLook(Number(b.index), {
+          effect: typeof b.effect === "string" ? b.effect : undefined,
+          color: typeof b.color === "string" ? b.color : undefined,
+        });
         break;
       default:
         return json({ error: "bad request" }, 400);

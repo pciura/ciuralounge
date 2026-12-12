@@ -42,11 +42,20 @@ const trackDidl = (title: string, artist: string, album: string) =>
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN8sOFZPQAG4AKWb8nB5wAAAABJRU5ErkJggg==", "base64");
 
+type FakeSeg = { id: number; fx: number; pal: number; col: number[][] };
+export type FakeLight = {
+  on: boolean;
+  bri: number;
+  seg: FakeSeg[];
+  udpn: { send: boolean; recv: boolean; sgrp: number; rgrp: number };
+  posts: Record<string, unknown>[];
+};
+
 export type FakeMood = {
   sonos: string;
   lights: string[];
   calls: { action: string; args: Record<string, string> }[];
-  wled: { on: boolean; bri: number; ps: number; col: number[]; posts: Record<string, unknown>[] }[];
+  wled: FakeLight[];
   sonosState: { state: string; volume: number; queue: string | null; current: string | null; fav: Fav | null; song: number };
   close: () => Promise<void>;
 };
@@ -139,31 +148,62 @@ export async function startFake(lightCount = 4): Promise<FakeMood> {
     res.end(`<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><u:${action}Response>${out}</u:${action}Response></s:Body></s:Envelope>`);
   });
 
-  const presets = { "0": {}, "1": { n: "Gold Glow" }, "2": { n: "Candlelight" }, "3": { n: "Tiki Night" }, "4": { n: "Party" } };
-  const cols: Record<number, number[]> = { 1: [232, 168, 76], 2: [242, 194, 122], 3: [63, 183, 165], 4: [217, 79, 138] };
+  // Like Paul's bar: Bar and DJ Sign listen to sync group 2, the DJ Booth sends on it, DJ Verticals is on group 1 alone.
+  // Effect list with our three music effects moved up one place, to prove the app looks them up by name.
+  const effects = Array.from({ length: 150 }, (_, i) => `Effect ${i}`);
+  effects[0] = "Solid";
+  effects[133] = "Gravimeter";
+  effects[137] = "Noisemeter";
+  effects[149] = "Ripple Peak";
+  const sync = [
+    { send: false, recv: true, sgrp: 0, rgrp: 2 },
+    { send: true, recv: false, sgrp: 2, rgrp: 0 },
+    { send: true, recv: true, sgrp: 0, rgrp: 2 },
+    { send: false, recv: true, sgrp: 1, rgrp: 1 },
+  ];
   const wled: FakeMood["wled"] = [];
   const wservers: http.Server[] = [];
+  const apply = (s: FakeLight, b: { on?: boolean; bri?: number; seg?: (Partial<FakeSeg> & { id?: number })[] }) => {
+    if (typeof b.on === "boolean") s.on = b.on;
+    if (typeof b.bri === "number") s.bri = b.bri;
+    for (const g of b.seg ?? []) {
+      const t = s.seg.find((x) => x.id === g.id) ?? (g.id === undefined ? s.seg[0] : undefined);
+      if (!t) continue;
+      if (typeof g.fx === "number") t.fx = g.fx;
+      if (typeof g.pal === "number") t.pal = g.pal;
+      if (g.col) t.col = g.col;
+    }
+  };
   for (let i = 0; i < lightCount; i++) {
-    const s = { on: i < 3, bri: 160, ps: 1, col: [232, 168, 76], posts: [] as Record<string, unknown>[] };
+    const s: FakeLight = {
+      on: i < 3,
+      bri: 160,
+      seg: i === 1 || i === 3 ? [0, 1].map((id) => ({ id, fx: 0, pal: 0, col: [[255, 160, 0, 0]] })) : [{ id: 0, fx: 0, pal: 0, col: [[255, 160, 0, 0]] }],
+      udpn: { ...(sync[i] ?? { send: false, recv: false, sgrp: 0, rgrp: 0 }) },
+      posts: [],
+    };
+    if (i === 3) s.seg.forEach((g) => Object.assign(g, { fx: 137, pal: 11 })); // Noisemeter in rainbow
     wled.push(s);
     wservers.push(
       http.createServer(async (req, res) => {
         res.setHeader("Content-Type", "application/json");
-        if (req.url === "/presets.json") return res.end(JSON.stringify(i === 3 ? { "0": {}, "1": { n: "Gold Glow" } } : presets));
-        if (req.url === "/json/info") return res.end(JSON.stringify({ name: `WLED-${i}`, ver: "0.15.0" }));
+        if (req.url === "/json/info") return res.end(JSON.stringify({ name: `WLED-${i}`, ver: "16.0.1" }));
+        if (req.url === "/json/eff") return res.end(JSON.stringify(effects));
         if (req.url === "/json/state") {
           if (req.method === "POST") {
-            const b = JSON.parse(await readBody(req)) as { on?: boolean; bri?: number; ps?: number };
+            const b = JSON.parse(await readBody(req)) as Parameters<typeof apply>[1];
             s.posts.push(b);
-            if (typeof b.on === "boolean") s.on = b.on;
-            if (typeof b.bri === "number") s.bri = b.bri;
-            if (typeof b.ps === "number") {
-              s.ps = b.ps;
-              s.col = cols[b.ps] ?? s.col;
-            }
+            apply(s, b);
+            // WLED sync: what the sender's main segment does reaches everyone listening on its group.
+            if (s.udpn.send && s.udpn.sgrp)
+              for (const f of wled)
+                if (f !== s && f.udpn.recv && f.udpn.rgrp & s.udpn.sgrp) {
+                  const m = s.seg[0]!;
+                  apply(f, { on: s.on, bri: s.bri, seg: f.seg.map((g) => ({ id: g.id, fx: m.fx, pal: m.pal, col: m.col })) });
+                }
             return res.end(JSON.stringify({ success: true }));
           }
-          return res.end(JSON.stringify({ on: s.on, bri: s.bri, ps: s.ps, seg: [{ col: [s.col, [0, 0, 0], [0, 0, 0]] }] }));
+          return res.end(JSON.stringify({ on: s.on, bri: s.bri, seg: s.seg, udpn: s.udpn }));
         }
         res.statusCode = 404;
         res.end("{}");

@@ -6,14 +6,24 @@ import { Icon } from "@/components/icons";
 
 /**
  * Set the Mood: a small music note at the top of every screen opens a panel that slides in from the right,
- * with the Sonos (Music) and the bar's WLED strips (Lights). A slim pill on Make Now shows what's playing.
+ * with the Sonos (Music) and the bar's WLED strips (Lights, one card per zone). A slim pill on Make Now shows what's playing.
  */
 
 type Track = { title: string; artist: string; album: string; art: string | null };
 type Music = { state: "playing" | "paused" | "stopped"; track: Track | null; from: string | null; fromId: string | null; volume: number };
 type Fav = { id: string; title: string; kind: string; art: string | null };
-type Light = { index: number; name: string; reachable: boolean; on: boolean; bri: number; color: string | null; look: string | null };
-type Lights = { lights: Light[]; looks: string[]; look: string | null; anyOn: boolean; bri: number };
+type Zone = {
+  index: number;
+  name: string;
+  followers: string[];
+  reachable: boolean;
+  on: boolean;
+  bri: number;
+  effect: string | null;
+  color: string | null;
+  hex: string | null;
+};
+type Lights = { zones: Zone[]; effects: { key: string; name: string; music: boolean }[]; colors: { key: string; name: string; hex: string }[] };
 type Ready = { music: boolean; lights: boolean };
 
 const OPEN_EVENT = "lounge:mood-open";
@@ -307,7 +317,87 @@ function MusicTab({ ready, bartender }: { ready: boolean; bartender: boolean }) 
 
 // ---------------------------------------------------------------- Lights
 
-const LOOK_COLORS = ["#E8A84C,#8A5A1C", "#F2C27A,#B4652A", "#3FB7A5,#E0703C", "#D94F8A,#5B6BE0", "#9EC3D6,#3D5A80", "#A9C76A,#4B6B2A"];
+const RAINBOW = "conic-gradient(#ff3b3b,#ffb020,#f5e83a,#3ddc6a,#2fb8ff,#7b5cff,#ff3bd0,#ff3b3b)";
+const names = (list: string[]) => (list.length <= 1 ? (list[0] ?? "") : `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`);
+
+/** One zone: a light and the lights that follow it through WLED sync. */
+function ZoneCard({ z, lights, change }: { z: Zone; lights: Lights; change: (z: Zone, body: Record<string, unknown>) => void }) {
+  const fx = lights.effects.find((e) => e.key === z.effect);
+  const music = Boolean(fx?.music);
+  const colors = lights.colors.filter((c) => c.key !== "rainbow" || music);
+  const glow = z.hex ?? "#E8A84C";
+  const off = !z.reachable;
+  return (
+    <section className="flex flex-col gap-3.5 rounded-[14px] border border-lounge-line bg-lounge-surface p-3.5">
+      <div className="flex items-center gap-3">
+        <span
+          className={`flex size-11 flex-none items-center justify-center rounded-full border ${z.on ? "" : "border-lounge-line text-lounge-muted"}`}
+          style={z.on ? { borderColor: glow, color: glow, boxShadow: `0 0 18px ${glow}59` } : undefined}
+        >
+          <Icon name="bulb" size={22} />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate font-display text-[17px] font-semibold">{z.name}</span>
+          <span className="truncate text-[13px] text-lounge-muted">
+            {off ? "Can't reach it" : z.followers.length ? `With ${names(z.followers)}` : "On its own"}
+          </span>
+        </span>
+        <Switch on={z.on} label={z.name} disabled={off} onChange={(on) => change({ ...z, on }, { do: "light", index: z.index, value: on })} />
+      </div>
+      <Slider
+        value={z.bri}
+        max={255}
+        step={25}
+        label={`${z.name} brightness`}
+        onChange={(v) => change({ ...z, on: true, bri: Math.max(1, v) }, { do: "brightness", index: z.index, value: Math.max(1, v) })}
+        low={<Icon name="sundim" size={20} />}
+        high={<Icon name="sun" size={20} />}
+      />
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
+        {lights.effects.map((e) => {
+          const on = z.on && z.effect === e.key;
+          return (
+            <button
+              key={e.key}
+              type="button"
+              disabled={off}
+              aria-pressed={on}
+              onClick={() =>
+                change(
+                  { ...z, on: true, effect: e.key, color: !e.music && z.color === "rainbow" ? "gold" : z.color },
+                  { do: "look", index: z.index, effect: e.key },
+                )
+              }
+              className={`flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-[10px] border px-2 text-[14px] font-semibold disabled:opacity-40 ${on ? "border-lounge-gold bg-lounge-gold/10 text-lounge-gold" : "border-lounge-line text-lounge-text"}`}
+            >
+              {e.music ? <Icon name="note" size={14} /> : null}
+              <span className="truncate">{e.name}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="grid grid-cols-5 justify-items-center gap-y-2">
+        {colors.map((c) => {
+          const on = z.on && z.color === c.key;
+          return (
+            <button
+              key={c.key}
+              type="button"
+              disabled={off}
+              aria-label={c.name}
+              aria-pressed={on}
+              title={c.name}
+              onClick={() => change({ ...z, on: true, color: c.key, hex: c.hex || null }, { do: "look", index: z.index, color: c.key })}
+              className={`flex size-11 items-center justify-center rounded-full border-2 disabled:opacity-40 ${on ? "border-lounge-gold" : "border-transparent"}`}
+            >
+              <span className="size-[30px] rounded-full border border-black/30" style={{ background: c.hex || RAINBOW }} />
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
 
 function LightsTab({ ready, bartender }: { ready: boolean; bartender: boolean }) {
   const [s, setS] = useState<Lights | null>(null);
@@ -332,99 +422,20 @@ function LightsTab({ ready, bartender }: { ready: boolean; bartender: boolean })
   if (err && !s) return <Trouble text="Can't reach the lights right now." />;
   if (!s) return <p className="text-[14px] text-lounge-muted">Loading…</p>;
 
-  const change = (next: Lights, body: Record<string, unknown>) => {
+  const change = (z: Zone, body: Record<string, unknown>) => {
     hold.current = Date.now() + 2500;
-    setS(next);
+    setS({ ...s, zones: s.zones.map((x) => (x.index === z.index ? z : x)) });
     void send(body).then(() => {
       hold.current = 0;
       setTimeout(load, 400);
     });
   };
-  const reach = s.lights.filter((l) => l.reachable);
-  const onCount = s.lights.filter((l) => l.on).length;
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="flex flex-col gap-3.5 rounded-[14px] border border-lounge-line bg-lounge-surface p-3.5">
-        <div className="flex items-center gap-3">
-          <span
-            className={`flex size-11 flex-none items-center justify-center rounded-full border ${s.anyOn ? "border-lounge-gold text-lounge-gold shadow-[0_0_18px_rgba(232,168,76,0.35)]" : "border-lounge-line text-lounge-muted"}`}
-          >
-            <Icon name="bulb" size={22} />
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="font-display text-[17px] font-semibold">Bar Lights</span>
-            <span className="truncate text-[13px] text-lounge-muted">
-              {onCount} of {s.lights.length} lights on
-            </span>
-          </span>
-          <Switch
-            on={s.anyOn}
-            label="All bar lights"
-            disabled={!reach.length}
-            onChange={(on) => change({ ...s, anyOn: on, lights: s.lights.map((l) => (l.reachable ? { ...l, on } : l)) }, { do: "lights", value: on })}
-          />
-        </div>
-        <Slider
-          value={s.bri}
-          max={255}
-          step={25}
-          label="Brightness"
-          onChange={(v) => change({ ...s, bri: v }, { do: "brightness", value: Math.max(1, v) })}
-          low={<Icon name="sundim" size={20} />}
-          high={<Icon name="sun" size={20} />}
-        />
-      </section>
-      {s.looks.length ? (
-        <>
-          <h2 className="eyebrow">Looks</h2>
-          <div className="-mt-2 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
-            {s.looks.map((name, i) => {
-              const on = s.look === name;
-              const [a, b] = (LOOK_COLORS[i % LOOK_COLORS.length] ?? "").split(",");
-              return (
-                <button
-                  key={name}
-                  type="button"
-                  onClick={() => change({ ...s, look: name, anyOn: true }, { do: "look", value: name })}
-                  className={`flex h-[52px] min-w-0 items-center gap-2.5 rounded-[12px] border px-2.5 text-left ${on ? "border-lounge-gold bg-lounge-gold/10" : "border-lounge-line bg-lounge-surface"}`}
-                >
-                  <span className="size-[24px] flex-none rounded-full" style={{ background: `linear-gradient(135deg,${a},${b})` }} />
-                  <span className={`truncate text-[14px] font-semibold ${on ? "text-lounge-gold" : "text-lounge-text"}`}>{name}</span>
-                </button>
-              );
-            })}
-          </div>
-        </>
-      ) : null}
-      <h2 className="eyebrow">Each Light</h2>
-      <ul className="-mt-2 flex flex-col">
-        {s.lights.map((l, i) => (
-          <li key={l.index} className={`flex h-[58px] items-center gap-3 ${i === s.lights.length - 1 ? "" : "border-b border-lounge-line"}`}>
-            <span
-              className="size-3 flex-none rounded-full border"
-              style={{
-                borderColor: l.color ?? "var(--color-lounge-line)",
-                background: l.on ? (l.color ?? "#E8A84C") : "transparent",
-                boxShadow: l.on ? `0 0 10px ${l.color ?? "#E8A84C"}` : "none",
-              }}
-            />
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-[15px] font-semibold">{l.name}</span>
-              <span className="truncate text-[12px] text-lounge-muted">{l.reachable ? (l.look ?? (l.on ? "On" : "Off")) : "Can't reach it"}</span>
-            </span>
-            <Switch
-              on={l.on}
-              label={l.name}
-              disabled={!l.reachable}
-              onChange={(on) => {
-                const lights = s.lights.map((x) => (x.index === l.index ? { ...x, on } : x));
-                change({ ...s, lights, anyOn: lights.some((x) => x.on) }, { do: "light", index: l.index, value: on });
-              }}
-            />
-          </li>
-        ))}
-      </ul>
+      {s.zones.map((z) => (
+        <ZoneCard key={z.index} z={z} lights={s} change={change} />
+      ))}
     </div>
   );
 }

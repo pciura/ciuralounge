@@ -1,26 +1,26 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { openDb, type Db } from "@/server/db";
 import {
-  allLights,
-  applyLook,
   checkSetup,
   cleanHost,
   DEFAULT_LIGHTS,
   favorites,
   getMoodSetup,
   isOurPlaylist,
-  lightsBrightness,
   lightsStatus,
   moodReady,
   musicControl,
   musicStatus,
-  oneLight,
   parseTrack,
   playFavorite,
   playsDirect,
   resetMoodCaches,
   saveMoodSetup,
   setVolume,
+  zoneBrightness,
+  zoneLook,
+  zonePower,
+  zonesOf,
 } from "@/server/mood";
 import { startFake, type FakeMood } from "./fake-mood";
 
@@ -140,38 +140,80 @@ describe("Music on the Sonos", () => {
 });
 
 describe("Bar lights (WLED)", () => {
-  it("shows each light, the looks they share, and how many are on", async () => {
+  it("groups the lights the way WLED sync does: Bar and DJ Sign follow the DJ Booth, DJ Verticals is on its own", async () => {
     setUp();
-    const s = await lightsStatus(db);
-    expect(s.lights.map((l) => [l.name, l.on])).toEqual([
-      ["Bar", true],
-      ["DJ Booth", true],
-      ["DJ Sign", true],
-      ["DJ Verticals", false],
+    const { zones, effects, colors } = await lightsStatus(db);
+    expect(zones.map((z) => [z.name, z.followers])).toEqual([
+      ["DJ Booth", ["Bar", "DJ Sign"]],
+      ["DJ Verticals", []],
     ]);
-    expect(s.looks).toEqual(["Gold Glow", "Candlelight", "Tiki Night", "Party"]);
-    expect(s.look).toBe("Gold Glow");
-    expect(s.lights[0]!.color).toBe("#e8a84c");
+    expect(zones[0]).toMatchObject({ index: 1, reachable: true, on: true, effect: "solid", color: "gold" });
+    expect(zones[1]).toMatchObject({ index: 3, on: false, effect: "noisemeter", color: "rainbow", hex: null });
+    expect(effects.map((e) => e.name)).toEqual(["Solid", "Gravimeter", "Noisemeter", "Ripple Peak"]);
+    expect(colors).toHaveLength(10);
   });
 
-  it("switches all, one, brightness, and a look on every light that has it", async () => {
+  it("works out followers from the sync groups alone", () => {
+    const st = (send: boolean, recv: boolean, sgrp: number, rgrp: number) => ({ udpn: { send, recv, sgrp, rgrp } });
+    const z = zonesOf([
+      { index: 0, state: st(false, true, 0, 2) },
+      { index: 1, state: st(true, false, 2, 0) },
+      { index: 2, state: st(true, true, 0, 2) }, // sends, but on no group
+      { index: 3, state: st(false, true, 1, 1) }, // nobody sends on group 1
+      { index: 4, state: null }, // can't reach it
+    ]);
+    expect([...z.entries()]).toEqual([
+      [1, [0, 2]],
+      [3, []],
+      [4, []],
+    ]);
+  });
+
+  it("switches, dims and colors a zone through its leader only; the followers come along by sync", async () => {
     setUp();
-    await allLights(false, db);
-    expect(fake.wled.every((w) => !w.on)).toBe(true);
-    await oneLight(3, true, db);
-    expect(fake.wled[3]!.on).toBe(true);
-    await lightsBrightness(90, db);
-    expect(fake.wled.map((w) => w.bri)).toEqual([90, 90, 90, 90]);
-    await applyLook("Party", db);
-    expect(fake.wled.slice(0, 3).map((w) => w.ps)).toEqual([4, 4, 4]);
-    expect(fake.wled[3]!.posts.some((p) => "ps" in p)).toBe(false); // DJ Verticals has no Party preset
-    expect((await lightsStatus(db)).lights[0]!.look).toBe("Party");
+    fake.wled.forEach((w) => (w.posts.length = 0));
+    await zonePower(1, false, db);
+    expect(fake.wled.slice(0, 3).map((w) => w.on)).toEqual([false, false, false]);
+    expect(fake.wled[0]!.posts).toEqual([]); // the app never talks to Bar directly
+    await zoneBrightness(1, 90, db);
+    expect(fake.wled.slice(0, 3).map((w) => [w.on, w.bri])).toEqual([[true, 90], [true, 90], [true, 90]]);
+    await zoneLook(1, { color: "blue" }, db);
+    expect(fake.wled[1]!.seg.map((g) => [g.fx, g.col[0]])).toEqual([[0, [0, 40, 255, 0]], [0, [0, 40, 255, 0]]]); // both Booth segments
+    expect(fake.wled[0]!.seg[0]!.col[0]).toEqual([0, 40, 255, 0]);
+    expect(fake.wled[3]!.on).toBe(false); // the Verticals stay out of it
+  });
+
+  it("picks a music effect by name and keeps the color; rainbow only for music", async () => {
+    setUp();
+    await zoneLook(1, { color: "purple" }, db);
+    await zoneLook(1, { effect: "gravimeter" }, db);
+    const last = fake.wled[1]!.posts.at(-1) as { seg: { fx: number; pal: number; fxdef?: boolean; col: number[][] }[] };
+    expect(last.seg[0]).toMatchObject({ fx: 133, pal: 2, fxdef: true, col: [[140, 0, 255, 0]] });
+    expect((await lightsStatus(db)).zones[0]).toMatchObject({ effect: "gravimeter", color: "purple", hex: "#9b3dff" });
+    await zoneLook(1, { color: "rainbow" }, db);
+    expect((await lightsStatus(db)).zones[0]).toMatchObject({ effect: "gravimeter", color: "rainbow" });
+    await zoneLook(1, { effect: "solid" }, db);
+    expect((await lightsStatus(db)).zones[0]).toMatchObject({ effect: "solid", color: "gold" });
+    await expect(zoneLook(1, { effect: "strobe" }, db)).rejects.toThrow("no such effect");
+  });
+
+  it("changes the DJ Verticals on their own", async () => {
+    setUp();
+    fake.wled.forEach((w) => (w.posts.length = 0));
+    await zoneLook(3, { color: "teal" }, db);
+    expect(fake.wled[3]).toMatchObject({ on: true });
+    expect(fake.wled[3]!.seg.every((g) => g.fx === 137 && g.pal === 2)).toBe(true);
+    expect(fake.wled[1]!.posts).toEqual([]);
   });
 
   it("marks a light it can't reach, and keeps the rest working", async () => {
-    saveMoodSetup({ sonos: "", lights: [{ name: "Bar", host: fake.lights[0]! }, { name: "Gone", host: "127.0.0.1:1" }] }, db);
+    saveMoodSetup({ sonos: "", lights: [{ name: "Bar", host: fake.lights[3]! }, { name: "Gone", host: "127.0.0.1:1" }] }, db);
     const s = await lightsStatus(db);
-    expect(s.lights.map((l) => l.reachable)).toEqual([true, false]);
-    await expect(allLights(true, db)).resolves.toBeUndefined();
+    expect(s.zones.map((z) => [z.name, z.reachable])).toEqual([
+      ["Bar", true],
+      ["Gone", false],
+    ]);
+    await expect(zonePower(0, true, db)).resolves.toBeDefined();
+    await expect(zonePower(1, true, db)).rejects.toThrow("unreachable");
   });
 });
