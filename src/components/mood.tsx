@@ -123,14 +123,44 @@ function Switch({ on, label, onChange, disabled }: { on: boolean; label: string;
   );
 }
 
-function Slider({ value, max, label, onChange, low, high }: { value: number; max: number; label: string; onChange: (v: number) => void; low: React.ReactNode; high: React.ReactNode }) {
+function Slider({
+  value,
+  max,
+  step,
+  label,
+  onChange,
+  low,
+  high,
+}: {
+  value: number;
+  max: number;
+  step: number;
+  label: string;
+  onChange: (v: number) => void;
+  low: React.ReactNode;
+  high: React.ReactNode;
+}) {
   const [v, setV] = useState(value);
   const [drag, setDrag] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shown = drag ? v : value;
+  const set = (n: number, wait: number) => {
+    const c = Math.max(0, Math.min(max, n));
+    setV(c);
+    setDrag(true);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      onChange(c);
+      setTimeout(() => setDrag(false), 1500);
+    }, wait);
+  };
+  const nudge = "flex size-11 flex-none items-center justify-center rounded-full text-lounge-muted active:bg-lounge-text/10 active:text-lounge-gold";
+  // data-noswipe: dragging here moves the slider, never the panel.
   return (
-    <div className="flex items-center gap-2.5 text-lounge-muted">
-      {low}
+    <div data-noswipe className="flex items-center gap-1 text-lounge-muted">
+      <button type="button" aria-label={`${label} down`} onClick={() => set(shown - step, 150)} className={nudge}>
+        {low}
+      </button>
       <input
         type="range"
         min={0}
@@ -141,18 +171,13 @@ function Slider({ value, max, label, onChange, low, high }: { value: number; max
           setV(value);
           setDrag(true);
         }}
-        onPointerUp={() => setTimeout(() => setDrag(false), 1500)}
-        onChange={(e) => {
-          const n = Number(e.target.value);
-          setV(n);
-          setDrag(true);
-          if (timer.current) clearTimeout(timer.current);
-          timer.current = setTimeout(() => onChange(n), 200);
-        }}
+        onChange={(e) => set(Number(e.target.value), 200)}
         className="mood-range min-w-0 flex-1"
-        style={{ ["--fill" as string]: `${(shown / max) * 100}%` }}
+        style={{ ["--fill" as string]: `${(shown / max) * 100}%`, touchAction: "none" }}
       />
-      {high}
+      <button type="button" aria-label={`${label} up`} onClick={() => set(shown + step, 150)} className={nudge}>
+        {high}
+      </button>
     </div>
   );
 }
@@ -204,7 +229,7 @@ function MusicTab({ ready, bartender }: { ready: boolean; bartender: boolean }) 
           <Art src={m?.track?.art ?? null} size={64} />
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="truncate font-display text-[16px] font-semibold">{m?.track?.title ?? (m ? "Nothing Playing" : "…")}</span>
-            <span className="truncate text-[13px] text-lounge-text">{m?.track?.artist || (m?.track ? "" : "Pick a favorite below")}</span>
+            <span className="truncate text-[13px] text-lounge-text">{m?.track?.artist || (m?.track ? "" : "Pick a playlist below")}</span>
             {m?.from || m?.track?.album ? <span className="truncate text-[12px] text-lounge-muted">{m?.from ?? m?.track?.album}</span> : null}
           </span>
         </div>
@@ -228,13 +253,14 @@ function MusicTab({ ready, bartender }: { ready: boolean; bartender: boolean }) 
         <Slider
           value={m?.volume ?? 0}
           max={100}
+          step={5}
           label="Volume"
           onChange={(v) => {
             setM((x) => (x ? { ...x, volume: v } : x));
             void send({ do: "volume", value: v });
           }}
-          low={<Icon name="volume" size={18} />}
-          high={<Icon name="volumehigh" size={18} />}
+          low={<Icon name="volume" size={20} />}
+          high={<Icon name="volumehigh" size={20} />}
         />
       </section>
       <h2 className="eyebrow">Our Playlists</h2>
@@ -342,10 +368,11 @@ function LightsTab({ ready, bartender }: { ready: boolean; bartender: boolean })
         <Slider
           value={s.bri}
           max={255}
+          step={25}
           label="Brightness"
           onChange={(v) => change({ ...s, bri: v }, { do: "brightness", value: Math.max(1, v) })}
-          low={<Icon name="sundim" size={18} />}
-          high={<Icon name="sun" size={18} />}
+          low={<Icon name="sundim" size={20} />}
+          high={<Icon name="sun" size={20} />}
         />
       </section>
       {s.looks.length ? (
@@ -465,7 +492,10 @@ function Panel({ ready, bartender, onClose }: { ready: Ready; bartender: boolean
         className={`absolute inset-0 bg-[rgba(8,6,5,0.6)] transition-opacity duration-200 ${shown ? "opacity-100" : "opacity-0"}`}
       />
       <aside
-        onPointerDown={(e) => (start.current = { x: e.clientX, y: e.clientY })}
+        onPointerDown={(e) => {
+          // Sliders (volume, brightness) keep the finger; only the rest of the panel swipes it closed.
+          start.current = (e.target as HTMLElement).closest("[data-noswipe]") ? null : { x: e.clientX, y: e.clientY };
+        }}
         onPointerMove={(e) => {
           if (!start.current) return;
           const x = e.clientX - start.current.x;
