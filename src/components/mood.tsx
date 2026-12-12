@@ -237,12 +237,12 @@ function MusicTab({ ready, bartender }: { ready: boolean; bartender: boolean }) 
           high={<Icon name="volumehigh" size={18} />}
         />
       </section>
-      <h2 className="eyebrow">Our Favorites</h2>
+      <h2 className="eyebrow">Our Playlists</h2>
       {favs === null ? (
         <p className="-mt-2 text-[14px] text-lounge-muted">Loading…</p>
       ) : favs.length === 0 ? (
         <p className="-mt-2 text-[14px] leading-relaxed text-lounge-muted">
-          Nothing in My Sonos yet. In the Sonos app, open an Apple Music playlist, tap the three dots and choose Add to My Sonos.
+          No playlists yet. In the Sonos app, save a playlist named TCCL - PL and a number, like TCCL - PL2, and it shows up here.
         </p>
       ) : (
         <ul className="-mt-2 flex flex-col">

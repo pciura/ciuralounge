@@ -8,6 +8,7 @@ import {
   DEFAULT_LIGHTS,
   favorites,
   getMoodSetup,
+  isOurPlaylist,
   lightsBrightness,
   lightsStatus,
   moodReady,
@@ -65,25 +66,43 @@ describe("Music on the Sonos", () => {
     setUp();
     const favs = await favorites(db);
     expect(favs.map((f) => [f.title, f.kind])).toEqual([
-      ["Bar Classics", "Apple Music Playlist"],
-      ["Late Night Jazz", "Apple Music Playlist"],
-      ["Jazz Radio", "Apple Music Radio"],
-    ]);
-    expect(favs[0]!.uri).toBe("x-rincon-cpcontainer:1006206cplaylist%3apl.bar?sid=204&flags=8300&sn=3");
-    expect(favs[0]!.meta.startsWith("<DIDL-Lite")).toBe(true);
-    expect(favs[0]!.art).toBe(`/api/mood/art?p=${encodeURIComponent("/getaa?s=1&u=FV%3A2%2F1")}`);
+      ["TCCL - PL1", "Sonos Playlist · 104 Songs"],
+      ["tccl-pl 2", "Sonos Playlist · 20 Songs"],
+      ["TCCL - PL5", "Apple Music Playlist"],
+      ["TCCL-PL8", "Apple Music Radio"],
+    ]); // Dinner Party and "TCCL - PL1 old" stay hidden; the TCCL - PL1 favorite is a duplicate of the playlist
+    expect(favs[3]!.uri).toBe("x-sonosapi-radio:ra.jazz?sid=204&flags=8300&sn=3");
+    expect(favs[3]!.meta.startsWith("<DIDL-Lite")).toBe(true);
+    expect(favs[3]!.art).toBe(`/api/mood/art?p=${encodeURIComponent("/getaa?s=1&u=FV%3A2%2F3")}`);
   });
 
-  it("plays a playlist through the queue and shows the song", async () => {
+  it("plays a My Sonos favorite through the queue and shows the song", async () => {
     setUp();
+    await favorites(db);
     fake.calls.length = 0;
     await playFavorite("FV:2/1", db);
-    expect(fake.calls.map((c) => c.action)).toEqual(["Browse", "RemoveAllTracksFromQueue", "AddURIToQueue", "SetAVTransportURI", "Play"]);
-    expect(fake.calls[2]!.args.EnqueuedURIMetaData).toContain("<dc:title>Bar Classics</dc:title>");
-    expect(fake.calls[3]!.args.CurrentURI).toBe("x-rincon-queue:RINCON_000E58A0B1C201400#0");
+    expect(fake.calls.map((c) => c.action)).toEqual(["RemoveAllTracksFromQueue", "AddURIToQueue", "SetAVTransportURI", "Play"]);
+    expect(fake.calls[1]!.args.EnqueuedURIMetaData).toContain("<dc:title>TCCL - PL5</dc:title>");
+    expect(fake.calls[2]!.args.CurrentURI).toBe("x-rincon-queue:RINCON_000E58A0B1C201400#0");
     const s = await musicStatus(db);
-    expect(s).toMatchObject({ state: "playing", from: "Bar Classics", fromId: "FV:2/1", volume: 25 });
+    expect(s).toMatchObject({ state: "playing", from: "TCCL - PL5", fromId: "FV:2/1", volume: 25 });
     expect(s.track).toMatchObject({ title: "Fly Me to the Moon", artist: "Frank Sinatra" });
+  });
+
+  it("shows only our TCCL - PL playlists, and plays one through the queue", async () => {
+    setUp();
+    expect(isOurPlaylist("TCCL - PL1")).toBe(true);
+    expect(isOurPlaylist("tccl-pl 12")).toBe(true);
+    expect(isOurPlaylist("TCCL - PL")).toBe(false);
+    expect(isOurPlaylist("Dinner Party")).toBe(false);
+    expect(isOurPlaylist("TCCL - PL1 old")).toBe(false);
+    fake.calls.length = 0;
+    await playFavorite("SQ:3", db);
+    expect(fake.calls.map((c) => c.action)).toEqual(["Browse", "Browse", "RemoveAllTracksFromQueue", "AddURIToQueue", "SetAVTransportURI", "Play"]);
+    const add = fake.calls[3]!.args;
+    expect(add.EnqueuedURI).toBe("file:///jffs/settings/savedqueues.rsq#3");
+    expect(add.EnqueuedURIMetaData).toContain('<item id="SQ:3"');
+    expect((await musicStatus(db)).from).toBe("TCCL - PL1");
   });
 
   it("plays radio straight away", async () => {

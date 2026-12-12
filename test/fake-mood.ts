@@ -11,11 +11,24 @@ const NS = `xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-
 
 type Fav = { id: string; title: string; kind: string; uri: string; songs: [string, string][] };
 export const FAVS: Fav[] = [
-  { id: "FV:2/1", title: "Bar Classics", kind: "Apple Music Playlist", uri: "x-rincon-cpcontainer:1006206cplaylist%3apl.bar?sid=204&flags=8300&sn=3", songs: [["Fly Me to the Moon", "Frank Sinatra"], ["Feeling Good", "Nina Simone"]] },
-  { id: "FV:2/2", title: "Late Night Jazz", kind: "Apple Music Playlist", uri: "x-rincon-cpcontainer:1006206cplaylist%3apl.jazz?sid=204&flags=8300&sn=3", songs: [["So What", "Miles Davis"]] },
-  { id: "FV:2/3", title: "Jazz Radio", kind: "Apple Music Radio", uri: "x-sonosapi-radio:ra.jazz?sid=204&flags=8300&sn=3", songs: [["Take Five", "Dave Brubeck"]] },
+  { id: "FV:2/1", title: "TCCL - PL5", kind: "Apple Music Playlist", uri: "x-rincon-cpcontainer:1006206cplaylist%3apl.bar?sid=204&flags=8300&sn=3", songs: [["Fly Me to the Moon", "Frank Sinatra"], ["Feeling Good", "Nina Simone"]] },
+  { id: "FV:2/2", title: "TCCL - PL1", kind: "Apple Music Playlist", uri: "x-rincon-cpcontainer:1006206cplaylist%3apl.jazz?sid=204&flags=8300&sn=3", songs: [["So What", "Miles Davis"]] },
+  { id: "FV:2/3", title: "TCCL-PL8", kind: "Apple Music Radio", uri: "x-sonosapi-radio:ra.jazz?sid=204&flags=8300&sn=3", songs: [["Take Five", "Dave Brubeck"]] },
 ];
 
+export const PLAYLISTS = [
+  { id: "SQ:7", title: "Dinner Party", n: 12 },
+  { id: "SQ:3", title: "TCCL - PL1", n: 104 },
+  { id: "SQ:9", title: "tccl-pl 2", n: 20 },
+  { id: "SQ:10", title: "TCCL - PL1 old", n: 5 },
+];
+const sqDidl = () =>
+  `<DIDL-Lite ${NS}>` +
+  PLAYLISTS.map(
+    (p) =>
+      `<container id="${p.id}" parentID="SQ:" restricted="true" childCount="${p.n}"><dc:title>${esc(p.title)}</dc:title><res protocolInfo="file:*:audio/mpegurl:*">file:///jffs/settings/savedqueues.rsq#${p.id.slice(3)}</res><upnp:class>object.container.playlistContainer</upnp:class></container>`,
+  ).join("") +
+  `</DIDL-Lite>`;
 const resMD = (f: Fav) => `<DIDL-Lite ${NS}><item id="${f.id}" parentID="0" restricted="true"><dc:title>${esc(f.title)}</dc:title><upnp:class>object.container.playlistContainer</upnp:class><desc id="cdudn" nameSpace="urn:schemas-rinconnetworks-com:metadata-1-0/">SA_RINCON52231_X_#Svc52231-0-Token</desc></item></DIDL-Lite>`;
 const favDidl = () =>
   `<DIDL-Lite ${NS}>` +
@@ -89,7 +102,7 @@ export async function startFake(lightCount = 4): Promise<FakeMood> {
         st.volume = Number(args.DesiredVolume);
         break;
       case "Browse":
-        out = `<Result>${esc(favDidl())}</Result><NumberReturned>${FAVS.length}</NumberReturned>`;
+        out = args.ObjectID === "SQ:" ? `<Result>${esc(sqDidl())}</Result>` : `<Result>${esc(favDidl())}</Result><NumberReturned>${FAVS.length}</NumberReturned>`;
         break;
       case "RemoveAllTracksFromQueue":
         st.queue = null;
@@ -100,7 +113,8 @@ export async function startFake(lightCount = 4): Promise<FakeMood> {
       case "SetAVTransportURI": {
         st.current = args.CurrentURI ?? null;
         const uri = st.current?.startsWith("x-rincon-queue:") ? st.queue : st.current;
-        st.fav = FAVS.find((f) => f.uri === uri) ?? null;
+        const pl = PLAYLISTS.find((p) => `file:///jffs/settings/savedqueues.rsq#${p.id.slice(3)}` === uri);
+        st.fav = FAVS.find((f) => f.uri === uri) ?? (pl ? { id: pl.id, title: pl.title, kind: "", uri: uri ?? "", songs: [["Last Word", "Bar Band"]] } : null);
         st.song = 0;
         st.state = "STOPPED";
         break;

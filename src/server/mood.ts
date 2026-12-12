@@ -139,6 +139,31 @@ export function parseFavorites(didl: string): Favorite[] {
   return out;
 }
 
+/** Only our own Sonos playlists show in the app: named "TCCL - PL" and a number (Paul, 2026-12-12). Spacing and case don't matter. */
+const OUR_PLAYLIST = /^\s*TCCL\s*-?\s*PL\s*(\d+)\s*$/i;
+export const isOurPlaylist = (title: string) => OUR_PLAYLIST.test(title);
+
+/** Saved Sonos playlists (Browse SQ:), only ours, in number order. They play through the queue. */
+export function parsePlaylists(didl: string): Favorite[] {
+  const out: (Favorite & { n: number })[] = [];
+  for (const m of didl.matchAll(/<container\b([^>]*)>([\s\S]*?)<\/container>/g)) {
+    const attrs = m[1] ?? "";
+    const body = m[2] ?? "";
+    const id = xmlUnescape(/\bid="([^"]*)"/.exec(attrs)?.[1] ?? "");
+    const title = textOf(body, "dc:title") ?? "";
+    const n = OUR_PLAYLIST.exec(title)?.[1];
+    const uri = textOf(body, "res") ?? "";
+    if (!id || !n || !uri) continue;
+    const count = Number(/\bchildCount="(\d+)"/.exec(attrs)?.[1] ?? NaN);
+    const meta =
+      `<DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/" xmlns:r="urn:schemas-rinconnetworks-com:metadata-1-0/" xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/">` +
+      `<item id="${xmlEscape(id)}" parentID="SQ:" restricted="true"><dc:title>${xmlEscape(title)}</dc:title><upnp:class>object.container.playlistContainer</upnp:class>` +
+      `<desc id="cdudn" nameSpace="urn:schemas-rinconnetworks-com:metadata-1-0/">RINCON_AssociatedZPUDN</desc></item></DIDL-Lite>`;
+    out.push({ id, title, kind: Number.isFinite(count) ? `Sonos Playlist · ${count} Songs` : "Sonos Playlist", art: textOf(body, "upnp:albumArtURI"), uri, meta, n: Number(n) });
+  }
+  return out.sort((a, b) => a.n - b.n).map((f) => ({ id: f.id, title: f.title, kind: f.kind, art: f.art, uri: f.uri, meta: f.meta }));
+}
+
 /** Radio and stations play straight away; playlists, albums and songs go through the queue. */
 export function playsDirect(uri: string): boolean {
   return /^(x-sonosapi-stream|x-sonosapi-radio|x-rincon-mp3radio|x-sonosapi-hls|x-sonosapi-hls-static|aac|hls-radio|x-rincon-stream):/i.test(uri);
@@ -260,15 +285,23 @@ export async function favorites(d?: Db, fresh = false): Promise<Favorite[]> {
   const host = getMoodSetup(d).sonos;
   if (!host) throw new MoodError("not set up");
   if (!fresh && favCache && favCache.host === host && Date.now() - favCache.at < 60_000) return favCache.list;
-  const res = await soap(host, "ContentDirectory", "Browse", [
-    ["ObjectID", "FV:2"],
-    ["BrowseFlag", "BrowseDirectChildren"],
-    ["Filter", "dc:title,res,dc:creator,upnp:artist,upnp:album,upnp:albumArtURI"],
-    ["StartingIndex", 0],
-    ["RequestedCount", 100],
-    ["SortCriteria", ""],
-  ]);
-  const list = parseFavorites(textOf(res, "Result") ?? "").map((f) => ({ ...f, art: artUrl(f.art) }));
+  const browse = (id: string) =>
+    soap(host, "ContentDirectory", "Browse", [
+      ["ObjectID", id],
+      ["BrowseFlag", "BrowseDirectChildren"],
+      ["Filter", "dc:title,res,dc:creator,upnp:artist,upnp:album,upnp:albumArtURI"],
+      ["StartingIndex", 0],
+      ["RequestedCount", 100],
+      ["SortCriteria", ""],
+    ]);
+  // Only our own "TCCL - PL<n>" lists (Paul, 2026-12-12): Sonos playlists first, then My Sonos favorites with that name.
+  const [sq, fv] = await Promise.all([browse("SQ:").catch(() => ""), browse("FV:2").catch(() => "")]);
+  if (!sq && !fv) throw new MoodError("unreachable");
+  const key = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const seen = new Set<string>();
+  const list = [...parsePlaylists(textOf(sq, "Result") ?? ""), ...parseFavorites(textOf(fv, "Result") ?? "").filter((f) => isOurPlaylist(f.title))]
+    .filter((f) => !seen.has(key(f.title)) && Boolean(seen.add(key(f.title))))
+    .map((f) => ({ ...f, art: artUrl(f.art) }));
   favCache = { host, at: Date.now(), list };
   return list;
 }
