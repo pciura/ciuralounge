@@ -9,8 +9,8 @@ const db = (d?: Db) => d ?? getDb().db;
 
 /** House rules: three drinks a guest, a night at a time. Mocktails don't count. */
 export const ROUND_LIMIT = 3;
-/** Opening Make It for the same drink again within this long is the same round (back and forth on the screen). */
-const SAME_ROUND_MS = 30 * 60_000;
+/** Mark as Made for the same drink and the same person again within this long is one drink (a double tap). */
+const SAME_ROUND_MS = 2 * 60_000;
 export const GUESTS = 5;
 const GUEST_COLORS = ["#8FC7A8", "#9DB4E0", "#C9A0DC", "#E0B48F", "#A8C78F"];
 
@@ -76,7 +76,8 @@ export function tonightsTab(d?: Db, now = new Date()): Drinker[] {
 
 /**
  * Counts a drink. Mocktails are free. Returns the round's id, or null when the drinker has had three tonight.
- * `maker` is whose phone poured it. Re-opening Make It for the same drink within half an hour is the same round.
+ * `maker` is whose phone poured it. Counted when Mark as Made is tapped (2026-12-12, Paul), not when Make It opens,
+ * so looking at or testing a recipe never counts. The same drink for the same person within two minutes is one drink.
  */
 export function addRound(
   maker: number,
@@ -91,7 +92,8 @@ export function addRound(
   const day = barDay(now);
   if (source === "make") {
     const last = lastPour(maker, d, now);
-    if (last && last.recipeId === recipeId && now.getTime() - Date.parse(last.createdAt) < SAME_ROUND_MS) return { id: last.id, drinker: last.drinker };
+    if (last && last.recipeId === recipeId && last.drinker === drinker && now.getTime() - Date.parse(last.createdAt) < SAME_ROUND_MS)
+      return { id: last.id, drinker: last.drinker };
   }
   if (keyAtLimit(drinker, d, now)) return null;
   const row = conn.insert(rounds).values({ personId: maker, recipeId, barDay: day, source, drinker, createdAt: now.toISOString() }).returning({ id: rounds.id }).get();
@@ -130,5 +132,8 @@ export function setDrinker(roundId: number, drinker: DrinkerKey, maker: number, 
 }
 
 /** Whether one of us may still have this drink tonight (mocktails always may). */
+/** Whether this drinker can have another cocktail tonight. */
+export const canHaveAnother = (key: DrinkerKey, d?: Db, now = new Date()) => !keyAtLimit(key, d, now);
+
 export const mayHave = (personId: number, recipeId: number, d?: Db, now = new Date()) =>
   !isCocktail(recipeId, d) || !atLimit(personId, d, now);

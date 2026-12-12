@@ -5,10 +5,12 @@ import type { Drinker, DrinkerKey } from "@/server/rounds";
 import { pickDrinker } from "../../actions";
 
 export type WhoForState = { roundId: number | null; selected: DrinkerKey | null; tab: Drinker[] };
+/** Tells Mark as Made who's picked. */
+export const DRINKER_EVENT = "lounge:drinker";
 
 const nth = (n: number) => ["1st", "2nd", "3rd"][n - 1] ?? `${n}th`;
 
-/** "Who's It For?": a row of circles (us two, Guest 1 to 5). The drink counts for whoever's ringed. */
+/** "Who's It For?": a row of circles (us two, Guest 1 to 5). The drink counts for whoever's ringed, when Mark as Made is tapped. */
 export function WhoFor({ recipeId, initial, locked }: { recipeId: number; initial: WhoForState; locked: boolean }) {
   const [state, setState] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -20,7 +22,10 @@ export function WhoFor({ recipeId, initial, locked }: { recipeId: number; initia
       setError(null);
       const res = await pickDrinker(recipeId, state.roundId, key);
       if ("error" in res) setError(res.error);
-      else setState(res);
+      else {
+        setState(res);
+        window.dispatchEvent(new CustomEvent(DRINKER_EVENT, { detail: res.selected }));
+      }
     });
 
   const note = error
@@ -28,7 +33,7 @@ export function WhoFor({ recipeId, initial, locked }: { recipeId: number; initia
     : locked && sel
       ? `${sel.name}'s request`
       : sel
-        ? `For ${sel.name} · ${nth(sel.count)} tonight`
+        ? `For ${sel.name} · ${nth(sel.count + 1)} tonight`
         : state.tab.every((p) => p.full)
           ? "Everyone's had three. Water time."
           : "Tap who it's for";

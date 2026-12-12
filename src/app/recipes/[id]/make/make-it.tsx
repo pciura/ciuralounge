@@ -6,6 +6,7 @@ import type { GarnishGuide as GarnishGuideData } from "@/lib/garnish";
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { markMadeForm } from "../../actions";
+import { DRINKER_EVENT } from "./who-for";
 import { Icon, type IconName } from "@/components/icons";
 import { formatMeasure, type Unit } from "@/lib/drink";
 import { SERVINGS, useUnits } from "@/lib/use-units";
@@ -53,8 +54,13 @@ export function MakeIt({
   finish,
   tip,
   garnish = [],
+  drinker = null,
+  needsDrinker = false,
 }: {
   recipeId: number;
+  /** Who the drink is for when Mark as Made is tapped (from "Who's It For?"). */
+  drinker?: string | null;
+  needsDrinker?: boolean;
   /** The recipe card to go back to (with its swaps). */
   back: string;
   name: string;
@@ -243,7 +249,7 @@ export function MakeIt({
               </button>
             ))}
           </div>
-          {finish ?? <MarkMade recipeId={recipeId} />}
+          {finish ?? <MarkMade recipeId={recipeId} drinker={drinker} needsDrinker={needsDrinker} />}
         </footer>
       </div>
       {showGarnish ? (
@@ -259,9 +265,18 @@ export function MakeIt({
 }
 
 /** "Mark as Made": logs it (Last Made, tasting log) and closes to the recipe, where stars are optional. */
-function MarkMade({ recipeId }: { recipeId: number }) {
+function MarkMade({ recipeId, drinker: first, needsDrinker }: { recipeId: number; drinker: string | null; needsDrinker: boolean }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [drinker, setDrinker] = useState(first);
+  useEffect(() => {
+    const on = (e: Event) => {
+      setDrinker(String((e as CustomEvent<string>).detail));
+      setError(null);
+    };
+    window.addEventListener(DRINKER_EVENT, on);
+    return () => window.removeEventListener(DRINKER_EVENT, on);
+  }, []);
   return (
     <div className="relative w-[172px] flex-none">
       {error ? (
@@ -274,7 +289,11 @@ function MarkMade({ recipeId }: { recipeId: number }) {
         disabled={pending}
         onClick={() =>
           start(async () => {
-            const res = await markMadeForm(recipeId, new Date().toLocaleDateString("en-CA"));
+            if (needsDrinker && !drinker) {
+              setError("Tap who it's for first.");
+              return;
+            }
+            const res = await markMadeForm(recipeId, new Date().toLocaleDateString("en-CA"), drinker);
             if (res?.error) setError(res.error);
           })
         }

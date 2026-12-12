@@ -32,12 +32,12 @@ describe("three drinks a guest", () => {
     expect(atLimit(FLENDY, db, t(90))).toBe(false);
   });
 
-  it("opening Make It again for the same drink is the same round", () => {
+  it("a double tap on Mark as Made is one drink, but a second Negroni later is two", () => {
     addRound(PAUL, id("Negroni"), "make", db, t(0));
+    addRound(PAUL, id("Negroni"), "make", db, t(1));
+    expect(roundsTonight(PAUL, db, t(2))).toHaveLength(1);
     addRound(PAUL, id("Negroni"), "make", db, t(10));
-    expect(roundsTonight(PAUL, db, t(11))).toHaveLength(1);
-    addRound(PAUL, id("Negroni"), "make", db, t(50));
-    expect(roundsTonight(PAUL, db, t(51))).toHaveLength(2);
+    expect(roundsTonight(PAUL, db, t(11))).toHaveLength(2);
   });
 
   it("resets at 5 AM", () => {

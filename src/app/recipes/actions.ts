@@ -1,6 +1,6 @@
 "use server";
 
-import { addRound, isDrinkerKey, setDrinker, tonightsTab, type Drinker } from "@/server/rounds";
+import { addRound, canHaveAnother, isDrinkerKey, tonightsTab, type Drinker } from "@/server/rounds";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { deletePhoto } from "@/server/photos";
@@ -10,7 +10,7 @@ import { answerRequest, openRequestFor, requestDrink, withdrawRequest } from "@/
 import { currentPerson, listPeople } from "@/server/people";
 import { deleteTasting, logTasting, rateTasting } from "@/server/tastings";
 import { clearMade, markMade, setBottleMl } from "@/server/prep";
-import { cleanRecipe, deleteRecipe, saveRecipe, setFavorite } from "@/server/recipes";
+import { cleanRecipe, deleteRecipe, getRecipe, saveRecipe, setFavorite } from "@/server/recipes";
 
 export async function saveBottleSize(ml: number) {
   setBottleMl(Number(ml));
@@ -92,10 +92,16 @@ export async function logTastingForm(input: { recipeId: number; madeBy: number; 
  * Make It's "Mark as Made": logs that I made it today (it shows as Last Made and in the tasting log),
  * then opens the recipe at the new log entry, where stars are optional.
  */
-export async function markMadeForm(recipeId: number, madeOn: string): Promise<TastingResult> {
+export async function markMadeForm(recipeId: number, madeOn: string, drinker?: string | null): Promise<TastingResult> {
   const me = await currentPerson();
   if (!me) return { error: "Pick who's mixing first." };
   const id = ingredientId(recipeId);
+  // House rules: the drink counts now, for whoever's picked on "Who's It For?" (mocktails are free).
+  const r = getRecipe(id);
+  if (r && !r.mocktail) {
+    if (!isDrinkerKey(drinker)) return { error: "Tap who it's for first." };
+    if (!addRound(me.id, id, "make", drinker)) return { error: `${tonightsTab().find((p) => p.key === drinker)?.name ?? "They"} has had three. Water next.` };
+  }
   const res = logTasting({ recipeId: id, madeBy: me.id, ratedBy: me.id, madeOn: String(madeOn), stars: null, note: null });
   if (!res.ok) return { error: res.error };
   revalidatePath("/", "layout");
@@ -172,7 +178,7 @@ export async function serveRequest(requestId: number, madeOn?: string): Promise<
   redirect("/");
 }
 
-/** Make It's "Who's It For?": counts the drink for that person (or moves it to them). */
+/** Make It's "Who's It For?": picks who the drink is for. Nothing counts until Mark as Made. */
 export async function pickDrinker(
   recipeId: number,
   roundId: number | null,
@@ -181,17 +187,9 @@ export async function pickDrinker(
   const me = await currentPerson();
   if (!me) return { error: "Pick who you are first." };
   if (!isDrinkerKey(key)) return { error: "Pick someone." };
-  const full = () => `${tonightsTab().find((p) => p.key === key)?.name ?? "They"} has had three. Water next.`;
-  let id = roundId;
-  if (id != null) {
-    if (!setDrinker(ingredientId(id), key, me.id)) return { error: full() };
-  } else {
-    const res = addRound(me.id, ingredientId(recipeId), "make", key);
-    if (!res) return { error: full() };
-    id = res.id;
-  }
-  revalidatePath("/");
-  return { roundId: id, selected: key, tab: tonightsTab() };
+  ingredientId(recipeId);
+  if (!canHaveAnother(key)) return { error: `${tonightsTab().find((p) => p.key === key)?.name ?? "They"} has had three. Water next.` };
+  return { roundId: null, selected: key, tab: tonightsTab() };
 }
 
 export async function notTonight(requestId: number) {

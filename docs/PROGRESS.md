@@ -185,3 +185,8 @@
 - WLED presets are no longer used by the app (removed applyLook / preset cache / all-lights switch).
 - Bar: its own mic reads "quiet" (likely none attached), so it gets sound from the Booth over WLED AudioReactive UDP Sound Sync (Booth send, Bar receive, port 11988; set 2026-12-11 in WLED, not by the app).
 - Checks run in Docker (no node on the host): `docker build --target deps -t ciuralounge-check .`, then run `pnpm check` in it on a copy of the repo with node_modules from /src. Screenshot: dev server in that image with test/fake-mood.ts, Playwright from mcr.microsoft.com/playwright image + playwright-core@1.56.1; use http://localhost (127.0.0.1 is blocked by Next dev), dismiss House Rules ("Come On In").
+
+## Drinks count on Mark as Made (2026-12-12, Paul)
+- Opening Make It no longer counts a round (Paul's afternoon test runs had used up Flendy's three; those 3 rounds were removed, safety copy /data/cocktails-before-remove-test-rounds.db).
+- "Who's It For?" only picks (pickDrinker checks the limit, writes nothing); the pick is sent with Mark as Made (DRINKER_EVENT from who-for.tsx to MarkMade), and markMadeForm adds the round, then logs the tasting. Cocktail with nobody picked: "Tap who it's for first." Mocktails free as before. Requests still count on Serve It.
+- Same drink for the same person within 2 minutes = one drink (double tap); was 30 minutes for re-opening Make It.

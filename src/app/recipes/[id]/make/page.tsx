@@ -8,7 +8,7 @@ import { garnishGuides } from "@/lib/garnish";
 import { MakeIt } from "./make-it";
 import { WhoFor, type WhoForState } from "./who-for";
 import { currentPerson } from "@/server/people";
-import { addRound, defaultDrinker, tonightsTab, userKey } from "@/server/rounds";
+import { canHaveAnother, defaultDrinker, tonightsTab, userKey } from "@/server/rounds";
 import { openRequestFor } from "@/server/requests";
 import { ServeIt } from "./serve-it";
 
@@ -39,13 +39,16 @@ export default async function MakePage({ params, searchParams }: Props) {
   if (me && asked) {
     if (!r.mocktail) whoFor = { initial: { roundId: null, selected: userKey(asked.requestedBy), tab: tonightsTab() }, locked: true };
   } else if (me && !r.mocktail) {
-    const res = addRound(me.id, r.id, "make", defaultDrinker(me.id));
-    whoFor = { initial: { roundId: res?.id ?? null, selected: res?.drinker ?? null, tab: tonightsTab() }, locked: false };
+    // Nothing counts yet: the drink counts for whoever's picked when Mark as Made is tapped.
+    const pick = defaultDrinker(me.id);
+    whoFor = { initial: { roundId: null, selected: canHaveAnother(pick) ? pick : null, tab: tonightsTab() }, locked: false };
   }
   const serves = Number(sp.serves);
   return (
     <MakeIt
       recipeId={r.id}
+      drinker={whoFor && !whoFor.locked ? whoFor.initial.selected : null}
+      needsDrinker={Boolean(whoFor && !whoFor.locked)}
       back={`/recipes/${r.id}${sp.swap ? `?swap=${encodeURIComponent(sp.swap)}` : ""}`}
       name={r.name}
       initialServings={[1, 2, 4, 8].includes(serves) ? serves : 1}
